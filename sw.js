@@ -7,7 +7,7 @@
  */
 
 /* リリースのたびに手で上げる。activate で古いキャッシュを全部消す。 */
-const CACHE = "oiwai-v10";
+const CACHE = "oiwai-v11";
 
 /* ここに並べたファイルは全部実在していないと addAll() ごと失敗し、
    Service Worker が入らずオフラインで白画面になる。
@@ -43,6 +43,10 @@ const PRECACHE = [
   "./icons/ui/custom.png",
   "./icons/ui/warn.png",
   "./icons/ui/gift.png",
+  "./icons/ui/firststream.png",
+  "./icons/ui/costume.png",
+  "./icons/ui/met.png",
+  "./icons/ui/graduation.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",

@@ -201,6 +201,10 @@ body {
 .i-custom { -webkit-mask-image: url("icons/ui/custom.png"); mask-image: url("icons/ui/custom.png"); }
 .i-warn { -webkit-mask-image: url("icons/ui/warn.png"); mask-image: url("icons/ui/warn.png"); }
 .i-gift { -webkit-mask-image: url("icons/ui/gift.png"); mask-image: url("icons/ui/gift.png"); }
+.i-firststream { -webkit-mask-image: url("icons/ui/firststream.png"); mask-image: url("icons/ui/firststream.png"); }
+.i-costume { -webkit-mask-image: url("icons/ui/costume.png"); mask-image: url("icons/ui/costume.png"); }
+.i-met { -webkit-mask-image: url("icons/ui/met.png"); mask-image: url("icons/ui/met.png"); }
+.i-graduation { -webkit-mask-image: url("icons/ui/graduation.png"); mask-image: url("icons/ui/graduation.png"); }
 
 .chip .i { width: 19px; height: 19px; }
 /* タブは絵柄で押す場所。文字はあくまで補助なので、アイコンが主役になる比率にする */

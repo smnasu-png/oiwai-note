@@ -10,7 +10,7 @@
  */
 
 import { buildOccurrences, daysSinceBackup } from "../anniversary.js";
-import { ANNIV_TYPES, PLATFORMS, handleUrl } from "../model.js";
+import { ANNIV_TYPES, PLATFORMS, handleUrl, activeHoursLabel } from "../model.js";
 import { initialOf } from "../avatars.js";
 import { esc, when } from "../dom.js";
 
@@ -53,9 +53,19 @@ function careLine(care) {
   if (!care) return "";
   const bits = [];
   if (care.callName) bits.push(`「${care.callName}」`);
-  if (care.activeHours) bits.push(care.activeHours);
+  if (care.activeHours) bits.push(activeHoursLabel(care.activeHours));
   if (!bits.length) return "";
   return `<div class="meta">${esc(bits.join(" · "))}</div>`;
+}
+
+/** 好きな物。何を贈るか決めるときに要るので、カードの表に出す。 */
+function likesLine(care) {
+  const likes = (care && care.likes) || [];
+  if (!likes.length) return "";
+  return `
+<div class="meta" style="margin-top:8px">
+  <i class="i i-gift"></i>${esc(likes.join("、"))}
+</div>`;
 }
 
 function ngChips(care) {
@@ -120,6 +130,7 @@ function card(item) {
     ${when(item.celebrated, `<span class="chip plain">祝った</span>`)}
   </div>
 
+  ${likesLine(item.person.care)}
   ${when(item.anniv.note, `<div class="body">${esc(item.anniv.note)}</div>`)}
   ${linkRow(item.person)}
 

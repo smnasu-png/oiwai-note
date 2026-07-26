@@ -74,6 +74,9 @@ def test_a_slash_in_a_handle_does_not_escape_the_domain(js_model):
 
 def test_platform_labels_exist_for_the_form(js_model):
     platforms = js_model.get("PLATFORMS")
-    assert set(platforms) == {"x", "youtube", "other"}
+    assert set(platforms) == {
+        "x", "youtube", "twitch", "wishlist", "booth",
+        "pixiv", "fanbox", "niconico", "other",
+    }
     for key, spec in platforms.items():
         assert spec["label"], f"{key} に label がない"

@@ -21,6 +21,7 @@ import {
   setPendingAvatar,
   takePendingAvatar,
   splitList,
+  setThisYear,
 } from "./views/person_edit.js";
 import {
   hydrateAvatars,
@@ -221,6 +222,16 @@ const ACTIONS = {
     if (row) row.remove();
   },
 
+  "add-link": () => {
+    const list = document.getElementById("links");
+    const tpl = document.getElementById("link-template");
+    if (list && tpl) list.insertAdjacentHTML("beforeend", tpl.textContent || "");
+  },
+  "remove-link": (el) => {
+    const row = el.closest(".link-row");
+    if (row) row.remove();
+  },
+
   "toggle-tag": (el) => {
     const input = /** @type {HTMLInputElement|null} */ (document.getElementById("p-tags"));
     if (!input) return;
@@ -404,6 +415,7 @@ document.addEventListener("click", (e) => {
 window.addEventListener("hashchange", render);
 
 function boot() {
+  setThisYear(today().y);
   const loaded = loadFrom(backend);
   state.doc = loaded.doc;
   state.loadError = loaded.error;

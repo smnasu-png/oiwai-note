@@ -42,7 +42,8 @@ SEED = {
             "care": {
                 "callName": "みかんちゃん", "callNote": "配信中はフルネームNG",
                 "ngTopics": ["前世", "年齢"], "okTopics": ["猫", "ホラゲ"],
-                "activeHours": "22時〜26時", "contactStyle": "DMは可", "note": "",
+                "activeHours": "latenight", "contactStyle": "DMは可", "note": "",
+                "likes": ["紅茶", "シルバニア"],
             },
             "handles": [
                 {"platform": "x", "value": "@mikan_vt"},
@@ -57,7 +58,7 @@ SEED = {
         {
             "id": "p2", "name": "そらのさん", "kana": "そらの", "kind": "vtuber",
             "tags": ["同期"], "archived": False,
-            "care": {"callName": "そらのさん", "ngTopics": [], "activeHours": "20時〜24時"},
+            "care": {"callName": "そらのさん", "ngTopics": [], "activeHours": "night"},
             "anniversaries": [{
                 "id": "a2", "type": "debut", "month": 7, "day": 30, "year": 2023,
                 "leapPolicy": "feb28", "lastCelebratedYear": None, "hidden": False,
@@ -65,7 +66,7 @@ SEED = {
             }],
         },
         {
-            "id": "p3", "name": "ぽんずさん", "kana": "ぽんず", "kind": "listener",
+            "id": "p3", "name": "ぽんずさん", "kana": "ぽんず", "kind": "mama",
             "tags": [], "archived": False,
             "care": {"callName": "ぽんずさん", "ngTopics": []},
             "anniversaries": [{

@@ -44,6 +44,27 @@ STYLE = (
 )
 
 GROUPS: dict[str, dict] = {
+    # 記念日の種類を増やしたぶんの追加アイコン。
+    # 1枚目と絵柄を揃えるため、同じ言い回しで指示する。
+    "uiset2": {
+        "aspect": "1:1",
+        "prompt": (
+            "A neat 2 by 2 grid of 4 simple pictogram icons on a plain cream background, "
+            "evenly spaced with generous margins between each cell, every icon the same size "
+            "and the same visual weight, drawn in one consistent style. "
+            "Top left: a studio microphone. Top right: a dress hanging on a coat hanger. "
+            "Bottom left: two overlapping speech bubbles. "
+            "Bottom right: a graduation cap with a tassel. "
+            "Each icon is a heavy solid filled silhouette in one dark rose color on cream, "
+            "very bold and chunky like a mobile app tab bar glyph, thick heavy strokes, "
+            "high ink coverage, simplified to the fewest possible shapes, "
+            "no thin lines, no fine detail, no inner outlines, no hollow strokes, "
+            "must stay readable when shrunk to 16 pixels, "
+            "no outlines around the grid, no cell borders, no boxes around the icons, "
+            "flat vector, no gradient, no shadow, "
+            "no text, no letters, no numbers, no watermark, no signature"
+        ),
+    },
     # 全画面の地になる夜空。
     # 上下を意図的に暗く落として、文字が乗る場所を作らせる。ここを指定しないと
     # 画面の真ん中に明るい星雲が来て、カードの外に置く見出しが読めなくなる。

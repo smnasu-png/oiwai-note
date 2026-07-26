@@ -25,7 +25,11 @@ ALLOWED_URLS = {"http://www.w3.org/2000/svg"}
 # 利用者がタップして飛ぶ「行き先」。アプリがデータを取りに行く先ではないので別扱い。
 # 押すまで何も起きず、押した時点で相手のプロフィールを開くだけ。
 # ただし組み立て場所を1か所に固定して、view や css に URL が散らないようにする。
-LINK_ORIGINS = {"https://x.com/", "https://www.youtube.com/@"}
+LINK_ORIGINS = {
+    "https://x.com/",
+    "https://www.youtube.com/@",
+    "https://www.twitch.tv/",
+}
 LINK_ORIGINS_FILE = "model.js"
 
 SENDERS = ["XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts"]

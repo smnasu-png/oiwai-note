@@ -15,7 +15,10 @@ from conftest import JsError
 
 def test_anniv_types_has_the_documented_kinds(js_model):
     types = js_model.get("ANNIV_TYPES")
-    assert set(types) == {"birthday", "debut", "collab", "joined", "milestone", "custom"}
+    assert set(types) == {
+        "birthday", "debut", "firststream", "costume", "collab",
+        "met", "joined", "milestone", "graduation", "custom",
+    }
 
 
 def test_anniv_types_entries_have_label_and_count_rule(js_model):

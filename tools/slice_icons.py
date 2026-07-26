@@ -26,14 +26,14 @@ SRC = ROOT / "assets_raw" / "uiset_01.png"
 OUT = ROOT / "icons" / "ui"
 
 COLS, ROWS = 4, 3
+
+# これ未満のアルファは切り捨てる。生成物のセルに薄い枠線が描かれることがあり、
+# 残すと外接矩形が枠まで広がって、絵柄だけ小さくなる。
+ALPHA_FLOOR = 45
 SIZE = 128          # 書き出しサイズ。タブは 27px 表示なので 4 倍以上の余裕がある
 # 切り抜き後に足す余白。ここを厚くすると、表示枠は同じでも絵柄だけ小さく見える。
 # 最初 0.10 にしていたら、12px のチップ内で絵柄が実質 10px になって小さすぎた。
 MARGIN = 0.02
-# 中央値の絵柄が枠のどれだけを占めるようにするか。低いと「全部そろって小さい」になる。
-FILL_TARGET = 0.94
-# はみ出して端が欠けないための上限。
-FILL_LIMIT = 1.0
 
 # シート上の並び順（左上から右へ）
 NAMES = [
@@ -54,7 +54,11 @@ def to_alpha(cell: Image.Image) -> Image.Image:
     darkest, _ = gray.getextrema()
     span = max(bg - darkest, 1)
 
-    alpha = gray.point(lambda v: max(0, min(255, round((bg - v) * 255 / span))))
+    alpha = gray.point(
+        lambda v: (lambda a: a if a >= ALPHA_FLOOR else 0)(
+            max(0, min(255, round((bg - v) * 255 / span)))
+        )
+    )
     out = Image.new("RGBA", cell.size, (255, 255, 255, 255))
     out.putalpha(alpha)
     return out
@@ -85,6 +89,25 @@ def square_crop(img: Image.Image) -> tuple[Image.Image, float]:
 
 
 def main() -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sheet", help="シート画像（既定は assets_raw/uiset_01.png）")
+    ap.add_argument("--names", help="左上から右へのアイコン名をカンマ区切りで")
+    ap.add_argument("--cols", type=int)
+    ap.add_argument("--rows", type=int)
+    args = ap.parse_args()
+
+    global SRC, NAMES, COLS, ROWS
+    if args.sheet:
+        SRC = ROOT / args.sheet
+    if args.names:
+        NAMES = [n.strip() for n in args.names.split(",") if n.strip()]
+    if args.cols:
+        COLS = args.cols
+    if args.rows:
+        ROWS = args.rows
+
     if not SRC.exists():
         print(f"シートがありません: {SRC}")
         print("先に python tools/gen_assets.py --only uiset を実行してください。")
@@ -103,57 +126,14 @@ def main() -> int:
         )
         squares[name] = square_crop(to_alpha(cell))
 
-    # 1. 塗り面積をそろえる。
-    # 外接矩形の長辺でそろえると、横長で背の低いケーキや旗は上下に余白が残り、
-    # 同じ枠でも三角の警告マークより明らかに小さく見えてしまう。
-    # 「どれくらい塗られているか」を基準にすると、見た目の重さがそろう。
-    #
-    # ただし **縮める方向には使わない**。塗りの濃い家や人が縮められてしまい、
-    # 「タブのアイコンが小さすぎる」がいつまでも直らなかった。
-    # 薄い絵柄を持ち上げるためだけに使い、濃い絵柄は等倍で据え置く。
-    target = sorted(cover for _, cover in squares.values())[len(squares) // 2]
-    scales = {
-        name: max((target / cover) ** 0.5 if cover > 0 else 1.0, 1.0)
-        for name, (_, cover) in squares.items()
-    }
-
-    # 2. 全体を持ち上げる。
-    # 1 だけだと「互いに揃う」が「全部そろって小さい」になりうる。実際、
-    # タブの家と人が 0.90 倍に縮み、枠を 30px にしても絵柄は 27px のままで
-    # 「小さすぎる」が直らなかった。中央値の絵柄が枠をほぼ埋める倍率まで底上げする。
-    def fill_at(name, scale):
-        """その倍率で、絵柄が枠の何割を占めるか。"""
-        icon = squares[name][0]
-        box = icon.getbbox()
-        if not box:
-            return 1.0
-        extent = max(box[2] - box[0], box[3] - box[1])
-        return extent / icon.width * scale
-
-    fills = sorted(fill_at(n, scales[n]) for n in squares)
-    boost = FILL_TARGET / fills[len(fills) // 2]
-    print(f"塗り面積の目標 {target:.3f} / 全体の底上げ {boost:.2f}倍")
-
+    # かつては「塗り面積をそろえる」補正を入れていたが外した。
+    # あれは外接矩形の切り出しが効いておらず、絵柄が枠の中で小さいままだった
+    # のを補うための処理だった。薄いアルファを切り捨てて切り出しが正しく
+    # 効くようになった今は、残すと二重に効いて逆に歪む。
     for name, (icon, cover) in squares.items():
-        # はみ出して端が欠けないよう、枠に収まる上限で止める
-        limit = FILL_LIMIT / max(fill_at(name, 1.0), 1e-6)
-        scale = min(scales[name] * boost, limit)
-
-        big = max(round(SIZE * scale), 1)
-        resized = icon.resize((big, big), Image.LANCZOS)
-        placed = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 0))
-        offset = (SIZE - big) // 2
-        if big <= SIZE:
-            placed.paste(resized, (offset, offset))
-        else:
-            placed = resized.crop((-offset, -offset, -offset + SIZE, -offset + SIZE))
-
-        path = OUT / f"{name}.png"
-        placed.save(path, optimize=True)
-        print(
-            f"  {name}.png 塗り{cover:.3f} 倍率{scale:.2f} "
-            f"枠占有{fill_at(name, scale) * 100:.0f}% {path.stat().st_size // 1024}KB"
-        )
+        icon.resize((SIZE, SIZE), Image.LANCZOS).save(OUT / f"{name}.png", optimize=True)
+        kb = (OUT / f"{name}.png").stat().st_size // 1024
+        print(f"  {name}.png 塗り{cover:.3f} {kb}KB")
 
     print(f"done: {len(squares)} icons -> {OUT}")
     return 0

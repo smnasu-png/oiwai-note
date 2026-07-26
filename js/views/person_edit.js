@@ -9,7 +9,13 @@
  * その機能はスコープ外にしたので使い道が無くなった）。
  */
 
-import { ANNIV_TYPES, KINDS, PLATFORMS, validateAnniversary } from "../model.js";
+import {
+  ACTIVE_HOURS,
+  ANNIV_TYPES,
+  KINDS,
+  PLATFORMS,
+  validateAnniversary,
+} from "../model.js";
 import { initialOf } from "../avatars.js";
 import { esc, when } from "../dom.js";
 
@@ -25,10 +31,33 @@ export function takePendingAvatar() {
   return held;
 }
 
-/** 保存済みの handles から、その種類の入力値を取り出す。 */
-function handleValue(person, platform) {
-  const hit = (person.handles || []).find((h) => h.platform === platform);
-  return hit ? hit.value : "";
+/** 最初に出しておく行。ここに無い種類も「リンクを足す」で選べる。 */
+const DEFAULT_LINKS = ["x", "youtube", "wishlist"];
+
+function linkRow(handle) {
+  const platform = (handle && handle.platform) || "other";
+  const spec = PLATFORMS[platform] || PLATFORMS.other;
+  return `
+<div class="link-row cols" style="align-items:flex-end">
+  <div class="fldwrap" style="flex:0 0 40%">
+    <label class="fld">種類</label>
+    <select class="h-platform">${options(PLATFORMS, platform)}</select>
+  </div>
+  <div class="fldwrap" style="flex:1">
+    <label class="fld">アドレス</label>
+    <input class="h-value" type="text" inputmode="url" autocapitalize="off"
+           spellcheck="false" value="${esc(handle && handle.value)}"
+           placeholder="${esc(spec.placeholder)}">
+  </div>
+  <button class="soft tiny" data-act="remove-link" style="margin-bottom:13px">消す</button>
+</div>`;
+}
+
+/** 保存済みのリンクを並べる。何も無ければ、よく使う3種を空で出しておく。 */
+function linkRows(handles) {
+  const saved = handles && handles.length ? handles : null;
+  if (saved) return saved.map(linkRow);
+  return DEFAULT_LINKS.map((platform) => linkRow({ platform, value: "" }));
 }
 
 function options(table, selected) {
@@ -39,6 +68,33 @@ function options(table, selected) {
         `${esc(typeof val === "string" ? val : val.label)}</option>`
     )
     .join("");
+}
+
+function numberOptions(from, to, selected, unit) {
+  let html = `<option value=""${selected == null ? " selected" : ""}>--</option>`;
+  for (let n = from; n <= to; n += 1) {
+    html += `<option value="${n}"${n === selected ? " selected" : ""}>${n}${unit}</option>`;
+  }
+  return html;
+}
+
+/**
+ * 年の選択肢。誕生日は昔まで、デビューや達成日はこれからの年も要る。
+ * 年は任意なので「未入力」を先頭に置く。
+ */
+function yearOptions(selected) {
+  let html = `<option value=""${selected == null ? " selected" : ""}>未入力</option>`;
+  for (let y = thisYear + 2; y >= thisYear - 80; y -= 1) {
+    html += `<option value="${y}"${y === selected ? " selected" : ""}>${y}年</option>`;
+  }
+  return html;
+}
+
+/** 年の選択肢を作るのに要る。new Date() は main.js だけが呼ぶので、外から渡す。 */
+let thisYear = 2026;
+
+export function setThisYear(year) {
+  thisYear = year;
 }
 
 function annivRow(a) {
@@ -53,18 +109,15 @@ function annivRow(a) {
   <div class="cols">
     <div class="fldwrap">
       <label class="fld">月</label>
-      <input class="a-month" type="number" inputmode="numeric" min="1" max="12"
-             placeholder="6" value="${esc(v.month)}">
+      <select class="a-month">${numberOptions(1, 12, v.month, "月")}</select>
     </div>
     <div class="fldwrap">
       <label class="fld">日</label>
-      <input class="a-day" type="number" inputmode="numeric" min="1" max="31"
-             placeholder="5" value="${esc(v.day)}">
+      <select class="a-day">${numberOptions(1, 31, v.day, "日")}</select>
     </div>
     <div class="fldwrap">
       <label class="fld">年（任意）</label>
-      <input class="a-year" type="number" inputmode="numeric"
-             placeholder="未入力でOK" value="${esc(v.year)}">
+      <select class="a-year">${yearOptions(v.year)}</select>
     </div>
   </div>
   <div class="fldwrap">
@@ -155,20 +208,13 @@ export function renderPersonEdit(person, allTags = []) {
 
 <div class="sect">リンク</div>
 <div class="card">
-  <div class="meta" style="margin-bottom:4px">
+  <div class="meta" style="margin-bottom:6px">
     入れておくと、カードから直接ひらけます。@から始まる書き方でもURLでもかまいません。
   </div>
-  ${Object.entries(PLATFORMS)
-    .map(
-      ([key, spec]) => `
-  <div class="fldwrap">
-    <label class="fld">${esc(spec.label)}</label>
-    <input id="h-${esc(key)}" type="text" inputmode="url" autocapitalize="off"
-           spellcheck="false" value="${esc(handleValue(p, key))}"
-           placeholder="${esc(spec.placeholder)}">
-  </div>`
-    )
-    .join("")}
+  <div id="links">${linkRows(p.handles).join("")}</div>
+  <div class="row">
+    <button class="soft tiny" data-act="add-link">＋ リンクを足す</button>
+  </div>
 </div>
 
 <div class="sect">呼び方・気配り</div>
@@ -193,10 +239,23 @@ export function renderPersonEdit(person, allTags = []) {
     <input id="c-ok" type="text" value="${esc((care.okTopics || []).join("、"))}"
            placeholder="猫、ホラゲ">
   </div>
+  <div class="fldwrap">
+    <label class="fld">好きな物（贈り物を選ぶときに）</label>
+    <input id="c-likes" type="text" value="${esc((care.likes || []).join("、"))}"
+           placeholder="紅茶、シルバニア、辛いもの">
+  </div>
   <div class="cols">
     <div class="fldwrap">
       <label class="fld">活動時間帯</label>
-      <input id="c-hours" type="text" value="${esc(care.activeHours)}" placeholder="22時〜26時">
+      <select id="c-hours">
+        <option value=""${care.activeHours ? "" : " selected"}>選んでください</option>
+        ${options(ACTIVE_HOURS, care.activeHours)}
+        ${when(
+          care.activeHours && !(care.activeHours in ACTIVE_HOURS),
+          // 選択式にする前の自由入力を消さずに残す
+          `<option value="${esc(care.activeHours)}" selected>${esc(care.activeHours)}</option>`
+        )}
+      </select>
     </div>
     <div class="fldwrap">
       <label class="fld">連絡の作法</label>
@@ -226,6 +285,7 @@ export function renderPersonEdit(person, allTags = []) {
 </div>
 
 <script type="text/template" id="anniv-template">${annivRow(null)}</script>
+<script type="text/template" id="link-template">${linkRow({ platform: "other", value: "" })}</script>
 `;
 }
 
@@ -308,8 +368,11 @@ export function collectPersonForm() {
       tags: splitList(val("p-tags")),
       // 入力された生の文字列を持ち、URL への変換は表示のたびに行う
       // （危ない書き方が保存されていても、リンクとしては出ない）
-      handles: Object.keys(PLATFORMS)
-        .map((key) => ({ platform: key, value: val(`h-${key}`) }))
+      handles: Array.from(document.querySelectorAll(".link-row"))
+        .map((row) => ({
+          platform: pick(row, ".h-platform") || "other",
+          value: pick(row, ".h-value"),
+        }))
         .filter((h) => h.value),
       care: {
         // 空なら表示名をそのまま呼び方として使う
@@ -317,6 +380,7 @@ export function collectPersonForm() {
         callNote: val("c-callnote"),
         ngTopics: splitList(val("c-ng")),
         okTopics: splitList(val("c-ok")),
+        likes: splitList(val("c-likes")),
         activeHours: val("c-hours"),
         contactStyle: val("c-contact"),
         note: val("c-note"),
