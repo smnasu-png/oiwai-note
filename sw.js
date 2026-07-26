@@ -7,7 +7,7 @@
  */
 
 /* リリースのたびに手で上げる。activate で古いキャッシュを全部消す。 */
-const CACHE = "oiwai-v2";
+const CACHE = "oiwai-v3";
 
 /* ここに並べたファイルは全部実在していないと addAll() ごと失敗し、
    Service Worker が入らずオフラインで白画面になる。
@@ -22,11 +22,25 @@ const PRECACHE = [
   "./js/model.js",
   "./js/storage.js",
   "./js/merge.js",
+  "./js/avatars.js",
   "./js/dom.js",
   "./js/views/home.js",
   "./js/views/people.js",
+  "./js/views/calendar.js",
   "./js/views/person_edit.js",
   "./js/views/settings.js",
+  "./icons/ui/home.png",
+  "./icons/ui/people.png",
+  "./icons/ui/calendar.png",
+  "./icons/ui/settings.png",
+  "./icons/ui/birthday.png",
+  "./icons/ui/debut.png",
+  "./icons/ui/collab.png",
+  "./icons/ui/joined.png",
+  "./icons/ui/milestone.png",
+  "./icons/ui/custom.png",
+  "./icons/ui/warn.png",
+  "./icons/ui/gift.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",

@@ -13,15 +13,18 @@ export const SCHEMA_VERSION = 1;
 
 /**
  * 記念日の種類。**新しい種類を足すときは、ここに1行足すだけでよい。**
+ *
  * count は数の数え方: "age" なら「◯歳」、"anniv" なら「◯周年」。
+ * icon は icons/ui/<icon>.png の名前（絵文字ではない。OS ごとに見た目が
+ * 変わってしまうため、自前のアイコンに統一している）。
  */
 export const ANNIV_TYPES = {
-  birthday: { label: "誕生日", icon: "🎂", count: "age" },
-  debut: { label: "デビュー日", icon: "🎏", count: "anniv" },
-  collab: { label: "初コラボ記念日", icon: "🤝", count: "anniv" },
-  joined: { label: "加入日", icon: "💚", count: "anniv" },
-  milestone: { label: "達成日", icon: "🏆", count: "anniv" },
-  custom: { label: "記念日", icon: "✨", count: "anniv" },
+  birthday: { label: "誕生日", icon: "birthday", count: "age" },
+  debut: { label: "デビュー日", icon: "debut", count: "anniv" },
+  collab: { label: "初コラボ記念日", icon: "collab", count: "anniv" },
+  joined: { label: "加入日", icon: "joined", count: "anniv" },
+  milestone: { label: "達成日", icon: "milestone", count: "anniv" },
+  custom: { label: "記念日", icon: "custom", count: "anniv" },
 };
 
 /** 相手の区分。 */

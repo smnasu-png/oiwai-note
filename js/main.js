@@ -14,7 +14,21 @@ import { mergeDocs } from "./merge.js";
 import { esc } from "./dom.js";
 import { renderHome } from "./views/home.js";
 import { renderPeople } from "./views/people.js";
-import { renderPersonEdit, collectPersonForm } from "./views/person_edit.js";
+import { renderCalendar } from "./views/calendar.js";
+import {
+  renderPersonEdit,
+  collectPersonForm,
+  setPendingAvatar,
+  takePendingAvatar,
+  splitList,
+} from "./views/person_edit.js";
+import {
+  hydrateAvatars,
+  shrinkToDataUrl,
+  putAvatar,
+  deleteAvatar,
+  initialOf,
+} from "./avatars.js";
 import { renderSettings, exportText } from "./views/settings.js";
 
 const backend = window.localStorage;
@@ -40,16 +54,17 @@ export function save() {
 }
 
 const TABS = [
-  ["home", "#/home", "🏠", "ホーム"],
-  ["people", "#/people", "👥", "みんな"],
-  ["settings", "#/settings", "⚙️", "設定"],
+  ["home", "#/home", "home", "ホーム"],
+  ["people", "#/people", "people", "みんな"],
+  ["calendar", "#/calendar", "calendar", "カレンダー"],
+  ["settings", "#/settings", "settings", "設定"],
 ];
 
 function renderTabbar(active) {
   return TABS.map(
-    ([key, href, ic, label]) =>
+    ([key, href, icon, label]) =>
       `<a class="${key === active ? "on" : ""}" href="${href}">` +
-      `<span class="ic">${ic}</span>${label}</a>`
+      `<span class="ic i i-${icon}"></span>${label}</a>`
   ).join("");
 }
 
@@ -74,9 +89,11 @@ function render() {
     const person = route.param === "new"
       ? null
       : state.doc.people.find((p) => p.id === route.param) || null;
-    html = renderPersonEdit(person);
+    html = renderPersonEdit(person, allTags());
   } else if (route.name === "people") {
     html = renderPeople(state.doc, today());
+  } else if (route.name === "calendar") {
+    html = renderCalendar(state.doc, today(), Number(route.param) || null);
   } else if (route.name === "settings") {
     html = renderSettings(state.doc);
   } else {
@@ -89,7 +106,21 @@ function render() {
   const n = state.doc.people.length;
   sub.textContent = n === 0 ? "まだ誰も登録されていません" : `${n}人を登録中`;
 
+  // 画面の組み立ては同期のまま。画像だけあとから被せる。
+  hydrateAvatars(view);
+
   window.scrollTo(0, 0);
+}
+
+/** 既に使われているタグを、よく使う順に並べて返す。 */
+function allTags() {
+  const counts = new Map();
+  for (const person of state.doc.people) {
+    for (const tag of person.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"))
+    .map(([tag]) => tag);
 }
 
 /* --- 操作 --- */
@@ -120,17 +151,26 @@ function savePerson() {
     };
   });
 
+  let saved;
   if (existing) {
     Object.assign(existing, form.person, { id: existing.id, updatedAt: nowIso() });
+    saved = existing;
   } else {
-    state.doc.people.push({
+    saved = {
       ...form.person,
       id: newId("p"),
       createdAt: nowIso(),
       updatedAt: nowIso(),
-    });
+    };
+    state.doc.people.push(saved);
   }
   save();
+
+  // 新規追加のときは保存まで id が決まらないので、画像はここで書き込む
+  const held = takePendingAvatar();
+  if (held === "") deleteAvatar(saved.id);
+  else if (held) putAvatar(saved.id, held);
+
   location.hash = "#/home";
 }
 
@@ -140,6 +180,7 @@ function deletePerson(id) {
   if (!confirm(`「${person.name}」を消します。元に戻せません。よろしいですか？`)) return;
   state.doc.people = state.doc.people.filter((p) => p.id !== id);
   save();
+  deleteAvatar(id); // 本体を消したら画像も残さない
   location.hash = "#/home";
 }
 
@@ -178,6 +219,28 @@ const ACTIONS = {
   "remove-anniv": (el) => {
     const row = el.closest(".anniv-row");
     if (row) row.remove();
+  },
+
+  "toggle-tag": (el) => {
+    const input = /** @type {HTMLInputElement|null} */ (document.getElementById("p-tags"));
+    if (!input) return;
+    const tag = el.dataset.tag;
+    const current = splitList(input.value);
+    const next = current.includes(tag)
+      ? current.filter((t) => t !== tag)
+      : [...current, tag];
+    input.value = next.join("、");
+    el.classList.toggle("on", next.includes(tag));
+  },
+
+  "pick-avatar": () => {
+    const file = document.getElementById("avatar-file");
+    if (file) /** @type {HTMLInputElement} */ (file).click();
+  },
+
+  "clear-avatar": () => {
+    setPendingAvatar(""); // 空文字は「消す」の意思表示
+    showAvatarPreview(null);
   },
 
   "export-text": () => {
@@ -288,6 +351,45 @@ const ACTIONS = {
     boot();
   },
 };
+
+/** 編集画面の丸い枠を、選んだ画像 / 頭文字 に差し替える。 */
+function showAvatarPreview(dataUrl) {
+  const slot = document.getElementById("avatar-slot");
+  if (!slot) return;
+
+  if (dataUrl) {
+    const img = document.createElement("img");
+    img.className = "avatar big";
+    img.id = "avatar-slot";
+    img.src = dataUrl;
+    img.alt = "";
+    slot.replaceWith(img);
+    return;
+  }
+
+  const span = document.createElement("span");
+  span.className = "avatar big blank";
+  span.id = "avatar-slot";
+  const nameEl = /** @type {HTMLInputElement|null} */ (document.getElementById("p-name"));
+  span.textContent = initialOf(nameEl ? nameEl.value : "");
+  slot.replaceWith(span);
+}
+
+// 画像が選ばれたら、その場で縮めて見た目に反映する（保存は「保存する」を押したとき）
+document.addEventListener("change", async (e) => {
+  const target = /** @type {HTMLInputElement} */ (e.target);
+  if (!target || target.id !== "avatar-file" || !target.files || !target.files[0]) return;
+  const box = document.getElementById("formerr");
+  try {
+    const dataUrl = await shrinkToDataUrl(target.files[0]);
+    setPendingAvatar(dataUrl);
+    showAvatarPreview(dataUrl);
+    if (box) box.textContent = "";
+  } catch (err) {
+    if (box) box.textContent = `画像を読み込めませんでした。${(err && err.message) ?? ""}`;
+  }
+  target.value = "";
+});
 
 // 数百件のカードでもリスナーは1個で済ませる（haishin-navi の流儀）
 document.addEventListener("click", (e) => {

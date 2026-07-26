@@ -87,6 +87,25 @@ def test_index_html_declares_a_content_security_policy(index_html):
     assert "default-src 'self'" in index_html
 
 
+@pytest.mark.parametrize(
+    "scheme, why",
+    [
+        ("data:", "縮小した登録アイコンを data URL で表示できなくなる"),
+        ("blob:", "選んだ画像ファイルの読み込みがブロックされ、登録アイコンが設定できなくなる"),
+    ],
+)
+def test_csp_allows_local_image_sources(index_html, scheme, why):
+    """CSP で画像が止まると、エラーが画面に出ないまま機能だけ死ぬことがある。
+
+    実際に blob: の許可漏れで、画像を選んでも何も起きない状態になった。
+    """
+    csp = re.search(r'Content-Security-Policy" content="([^"]+)"', index_html)
+    assert csp, "CSP が読み取れない"
+    img_src = re.search(r"img-src([^;]+)", csp.group(1))
+    assert img_src, "img-src が指定されていない"
+    assert scheme in img_src.group(1), why
+
+
 # --- sw.js ---
 
 def _precache_entries(sw_source: str) -> list[str]:

@@ -2,20 +2,28 @@
 /**
  * ひとりぶんの編集画面。基本 / 呼び方・気配り / 記念日 の3節。
  *
- * 保存は明示ボタンのみ。localStorage は同期 API なので、
- * 入力のたびに書かない。
+ * 保存は明示ボタンのみ。localStorage は同期 API なので入力のたびに書かない。
+ *
+ * 敬称を別欄にするのはやめた。呼び方に「みかんちゃん」と入れれば敬称は
+ * 分かるので二重入力になっていた（お祝い文の自動生成に使う想定だったが、
+ * その機能はスコープ外にしたので使い道が無くなった）。
  */
 
 import { ANNIV_TYPES, KINDS, validateAnniversary } from "../model.js";
-import { esc } from "../dom.js";
+import { initialOf } from "../avatars.js";
+import { esc, when } from "../dom.js";
 
-const HONORIFICS = {
-  san: "さん",
-  chan: "ちゃん",
-  kun: "くん",
-  none: "呼び捨て",
-  custom: "その他",
-};
+/** 新規追加時はまだ id が無いので、保存されるまで画像をここに置いておく。 */
+let pendingAvatar = null;
+
+export function setPendingAvatar(dataUrl) {
+  pendingAvatar = dataUrl;
+}
+export function takePendingAvatar() {
+  const held = pendingAvatar;
+  pendingAvatar = null;
+  return held;
+}
 
 function options(table, selected) {
   return Object.entries(table)
@@ -63,12 +71,53 @@ function annivRow(a) {
 </div>`;
 }
 
+/** 既に他の人に付けたタグを、選ぶだけで足せるように並べる。 */
+function tagPicker(allTags, mine) {
+  if (!allTags.length) {
+    return `<div class="meta" style="margin-top:6px">
+      タグを入れると、次からは選ぶだけで足せるようになります。</div>`;
+  }
+  const chosen = new Set(mine);
+  return `
+<div class="chips" style="margin-top:8px">
+  ${allTags
+    .map(
+      (t) =>
+        `<button type="button" class="tagchip${chosen.has(t) ? " on" : ""}" ` +
+        `data-act="toggle-tag" data-tag="${esc(t)}">${esc(t)}</button>`
+    )
+    .join("")}
+</div>`;
+}
+
+function avatarBlock(person) {
+  const name = person.name || "";
+  return `
+<div class="fldwrap" style="margin-top:0">
+  <label class="fld">登録アイコン（任意）</label>
+  <div class="headline">
+    <span class="avatar big blank" id="avatar-slot"
+          ${person.id ? `data-avatar="${esc(person.id)}"` : ""}>${esc(initialOf(name))}</span>
+    <div>
+      <div class="row" style="margin-top:0">
+        <button class="tiny soft" data-act="pick-avatar">画像を選ぶ</button>
+        <button class="tiny soft" data-act="clear-avatar">消す</button>
+      </div>
+      <div class="meta" style="margin-top:6px">端末の中に小さくして保存します</div>
+    </div>
+  </div>
+  <input type="file" id="avatar-file" accept="image/*" hidden>
+</div>`;
+}
+
 /**
  * @param {any|null} person 新規なら null
+ * @param {string[]} allTags 既に使われているタグ
  */
-export function renderPersonEdit(person) {
+export function renderPersonEdit(person, allTags = []) {
   const p = person || {};
   const care = p.care || {};
+  const tags = p.tags || [];
   const annivs = p.anniversaries && p.anniversaries.length ? p.anniversaries : [null];
 
   return `
@@ -76,13 +125,14 @@ export function renderPersonEdit(person) {
 
 <div class="sect">基本</div>
 <div class="card">
-  <div class="fldwrap" style="margin-top:0">
-    <label class="fld">表示名（本名は入れないでください）</label>
+  ${avatarBlock(p)}
+  <div class="fldwrap">
+    <label class="fld">表示名（一覧に出る名前・本名は入れないでください）</label>
     <input id="p-name" type="text" value="${esc(p.name)}" placeholder="みかんちゃん">
   </div>
   <div class="cols">
     <div class="fldwrap">
-      <label class="fld">よみ（検索用・任意）</label>
+      <label class="fld">よみ（並び順に使う・任意）</label>
       <input id="p-kana" type="text" value="${esc(p.kana)}" placeholder="みかん">
     </div>
     <div class="fldwrap">
@@ -91,22 +141,18 @@ export function renderPersonEdit(person) {
     </div>
   </div>
   <div class="fldwrap">
-    <label class="fld">タグ（読点か カンマ で区切る・任意）</label>
-    <input id="p-tags" type="text" value="${esc((p.tags || []).join("、"))}" placeholder="同期、コラボ済">
+    <label class="fld">タグ（読点かカンマ区切り。下から選んでも足せます）</label>
+    <input id="p-tags" type="text" value="${esc(tags.join("、"))}" placeholder="同期、コラボ済">
+    ${tagPicker(allTags, tags)}
   </div>
 </div>
 
 <div class="sect">呼び方・気配り</div>
 <div class="card">
-  <div class="cols" style="margin-top:0">
-    <div class="fldwrap">
-      <label class="fld">敬称</label>
-      <select id="c-honorific">${options(HONORIFICS, care.honorific || "san")}</select>
-    </div>
-    <div class="fldwrap">
-      <label class="fld">実際の呼び名</label>
-      <input id="c-callname" type="text" value="${esc(care.callName)}" placeholder="みかんちゃん">
-    </div>
+  <div class="fldwrap" style="margin-top:0">
+    <label class="fld">呼び方（空なら表示名をそのまま使います）</label>
+    <input id="c-callname" type="text" value="${esc(care.callName)}"
+           placeholder="表示名と同じなら空でOK">
   </div>
   <div class="fldwrap">
     <label class="fld">呼び方の注意</label>
@@ -114,7 +160,7 @@ export function renderPersonEdit(person) {
            placeholder="配信中はフルネームNG、略称で">
   </div>
   <div class="fldwrap">
-    <label class="fld">⚠ 触れない話題（読点区切り・カードの表に出ます）</label>
+    <label class="fld">触れない話題（読点区切り・カードの表に出ます）</label>
     <input id="c-ng" type="text" value="${esc((care.ngTopics || []).join("、"))}"
            placeholder="前世、年齢">
   </div>
@@ -152,7 +198,7 @@ export function renderPersonEdit(person) {
 </div>
 <div class="row">
   <a class="btn soft" href="#/home">やめる</a>
-  ${p.id ? `<button class="danger" data-act="delete-person" data-id="${esc(p.id)}">この人を消す</button>` : ""}
+  ${when(p.id, `<button class="danger" data-act="delete-person" data-id="${esc(p.id)}">この人を消す</button>`)}
 </div>
 
 <script type="text/template" id="anniv-template">${annivRow(null)}</script>
@@ -167,7 +213,7 @@ function val(id) {
 }
 
 /** 読点・カンマ どちらでも区切れるようにする。 */
-function splitList(text) {
+export function splitList(text) {
   return text
     .split(/[、,]/)
     .map((s) => s.trim())
@@ -237,8 +283,8 @@ export function collectPersonForm() {
       kind: val("p-kind") || "vtuber",
       tags: splitList(val("p-tags")),
       care: {
-        honorific: val("c-honorific") || "san",
-        callName: val("c-callname"),
+        // 空なら表示名をそのまま呼び方として使う
+        callName: val("c-callname") || name,
         callNote: val("c-callnote"),
         ngTopics: splitList(val("c-ng")),
         okTopics: splitList(val("c-ok")),

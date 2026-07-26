@@ -3,7 +3,8 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#d6336c">
 <meta name="description" content="お友達のVTuberさん・リスナーさんの誕生日やデビュー日を、この端末の中だけで管理するノート。">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<!-- blob: は登録アイコンを選んだときの読み込みに要る（端末内で完結し、外には出ない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>おいわいノート</title>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -18,7 +19,7 @@
 <meta name="apple-mobile-web-app-title" content="おいわいノート">
 
 <header class="topbar">
-  <div class="brand"><span class="ic">🎂</span>おいわいノート</div>
+  <div class="brand"><span class="ic i i-birthday"></span>おいわいノート</div>
   <div class="sub" id="topsub">読み込み中…</div>
 </header>
 

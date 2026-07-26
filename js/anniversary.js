@@ -155,32 +155,104 @@ export function daysSinceBackup(lastBackupAt, today) {
  * @param {{leadDays?:number}} settings
  * @returns {Array<Object>}
  */
-export function buildOccurrences(people, today, settings) {
-  const defaultLead = settings && settings.leadDays != null ? settings.leadDays : 7;
-  const out = [];
+function leadFor(anniv, settings) {
+  if (anniv.leadDaysOverride != null) return anniv.leadDaysOverride;
+  return settings && settings.leadDays != null ? settings.leadDays : 7;
+}
 
+/** 画面が使う1件ぶんの形。buildOccurrences と groupByMonth で共有する。 */
+function makeItem(person, anniv, occ, settings) {
+  const lead = leadFor(anniv, settings);
+  return {
+    person,
+    anniv,
+    occ,
+    nth: nthCount(anniv, occ.year),
+    bucket: bucket(occ.daysUntil, lead),
+    label: relativeLabel(occ, lead),
+    // 「今年ぶんはもう祝った」だけ沈める。翌年になれば occ.year が繰り上がって
+    // 自動で復活するので、年明けのリセット処理は要らない。
+    celebrated: anniv.lastCelebratedYear === occ.year,
+    passed: occ.daysUntil < 0,
+  };
+}
+
+/** archived / hidden を除いた (person, anniv) の組を順に返す。 */
+function* livePairs(people) {
   for (const person of people) {
     if (person.archived) continue;
     for (const anniv of person.anniversaries || []) {
       if (anniv.hidden) continue;
-
-      const occ = nextOccurrence(anniv, today);
-      const lead = anniv.leadDaysOverride != null ? anniv.leadDaysOverride : defaultLead;
-
-      out.push({
-        person,
-        anniv,
-        occ,
-        nth: nthCount(anniv, occ.year),
-        bucket: bucket(occ.daysUntil, lead),
-        label: relativeLabel(occ, lead),
-        // 「今年ぶんはもう祝った」だけ沈める。翌年になれば occ.year が繰り上がって
-        // 自動で復活するので、年明けのリセット処理は要らない。
-        celebrated: anniv.lastCelebratedYear === occ.year,
-      });
+      yield [person, anniv];
     }
   }
+}
 
+export function buildOccurrences(people, today, settings) {
+  const out = [];
+  for (const [person, anniv] of livePairs(people)) {
+    out.push(makeItem(person, anniv, nextOccurrence(anniv, today), settings));
+  }
   out.sort((x, y) => x.occ.daysUntil - y.occ.daysUntil);
   return out;
+}
+
+/**
+ * 今月から12か月ぶんに振り分ける。カレンダー画面の入力。
+ *
+ * 空の月も残すのは、年間を通して見たときに月が飛ぶと読みづらいため。
+ * 「今月は3人いるからまとめて描く」のような段取りに使う想定。
+ *
+ * @param {Array<Object>} people
+ * @param {{y:number,m:number,d:number}} today
+ * @param {{leadDays?:number}} settings
+ * @param {number} [months] 何か月ぶん返すか
+ * @returns {Array<{year:number, month:number, count:number, items:Array<Object>}>}
+ */
+export function groupByMonth(people, today, settings, months = 12) {
+  const buckets = [];
+  const index = new Map();
+
+  for (let step = 0; step < months; step += 1) {
+    // 月は 0 始まりに直してから足すと、年またぎが自動で解決する
+    const zero = today.m - 1 + step;
+    const year = today.y + Math.floor(zero / 12);
+    const month = (zero % 12) + 1;
+    const bucket = { year, month, count: 0, items: [] };
+    index.set(`${year}-${month}`, bucket);
+    buckets.push(bucket);
+  }
+
+  const placed = new Set();
+  for (const item of buildOccurrences(people, today, settings)) {
+    const slot = index.get(`${item.occ.year}-${item.occ.month}`);
+    if (!slot) continue;
+    slot.items.push(item);
+    placed.add(item.anniv);
+  }
+
+  // 今月ぶんで、すでに過ぎた日も拾う。
+  // 「次に来る日」だけで組むと、今日が7/26のとき7/1の人は来年扱いになって
+  // 12か月の窓から落ち、「先週この人の誕生日だった」に気づけなくなる。
+  for (const [person, anniv] of livePairs(people)) {
+    if (placed.has(anniv)) continue;
+    const observed = observedDate(today.y, anniv.month, anniv.day, anniv.leapPolicy);
+    if (observed.m !== today.m) continue;
+
+    const occ = {
+      year: today.y,
+      month: observed.m,
+      day: observed.d,
+      daysUntil: dayDiff(today, { y: today.y, m: observed.m, d: observed.d }),
+    };
+    if (occ.daysUntil >= 0) continue; // 未来ぶんは上のループで入っている
+    buckets[0].items.push(makeItem(person, anniv, occ, settings));
+  }
+
+  for (const bucket of buckets) {
+    bucket.items.sort((x, y) => x.occ.day - y.occ.day);
+    bucket.count = bucket.items.length;
+  }
+
+  return buckets;
 }

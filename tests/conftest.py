@@ -77,6 +77,12 @@ def js_model():
 
 
 @pytest.fixture(scope="session")
+def js_avatars():
+    """js/avatars.js の関数を呼ぶ。"""
+    return _caller(ROOT / "js" / "avatars.js")
+
+
+@pytest.fixture(scope="session")
 def js_merge():
     """js/merge.js の関数を呼ぶ。"""
     return _caller(ROOT / "js" / "merge.js")

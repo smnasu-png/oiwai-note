@@ -8,6 +8,7 @@
 
 import { buildOccurrences, daysSinceBackup } from "../anniversary.js";
 import { ANNIV_TYPES } from "../model.js";
+import { initialOf } from "../avatars.js";
 import { esc, when } from "../dom.js";
 
 /** 何日ぶん放置したら書き出しを促すか。 */
@@ -46,7 +47,7 @@ function ngChips(care) {
   if (!ng.length) return "";
   return (
     `<div class="chips" style="margin-top:7px">` +
-    ng.map((t) => `<span class="chip red">⚠ ${esc(t)}</span>`).join("") +
+    ng.map((t) => `<span class="chip red"><i class="i i-warn"></i>${esc(t)}</span>`).join("") +
     `</div>`
   );
 }
@@ -63,13 +64,20 @@ function card(item) {
   return `
 <div class="${classes.join(" ")}">
   <div class="chips">
-    <span class="chip">${type.icon} ${esc(label)}</span>
+    <span class="chip"><i class="i i-${esc(type.icon)}"></i>${esc(label)}</span>
     <span class="chip ${item.bucket === "today" ? "solid" : ""}">${esc(item.label)}</span>
     ${countChip(item)}
     ${when(item.celebrated, `<span class="chip plain">祝った</span>`)}
   </div>
-  <div class="title">${esc(item.person.name)}</div>
-  ${careLine(item.person.care)}
+  <div class="headline" style="margin:8px 0 4px">
+    <span class="avatar blank" data-avatar="${esc(item.person.id)}">${esc(
+      initialOf(item.person.name)
+    )}</span>
+    <div style="min-width:0">
+      <div class="title">${esc(item.person.name)}</div>
+      ${careLine(item.person.care)}
+    </div>
+  </div>
   ${ngChips(item.person.care)}
   ${when(item.anniv.note, `<div class="body">${esc(item.anniv.note)}</div>`)}
   <div class="row">

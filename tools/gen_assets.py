@@ -44,6 +44,26 @@ STYLE = (
 )
 
 GROUPS: dict[str, dict] = {
+    # UI アイコン一式。
+    # 1個ずつ別々に生成すると絵柄が揃わないので、1枚のシートにまとめて描かせてから切る。
+    "uiset": {
+        "aspect": "1:1",
+        "prompt": (
+            "A neat 3 by 4 grid of 12 simple pictogram icons on a plain cream background, "
+            "evenly spaced with generous margins between each cell, every icon the same size "
+            "and the same visual weight, drawn in one consistent style. "
+            "Row 1: a house, three people together, a wall calendar, a gear. "
+            "Row 2: a birthday cake with one candle, a small flag on a pole, "
+            "two hands shaking, a heart. "
+            "Row 3: a trophy cup, a four pointed sparkle star, an exclamation mark inside a triangle, "
+            "a gift box with a ribbon. "
+            "Each icon is a solid flat silhouette in a single dusty rose pink color on cream, "
+            "thick rounded strokes, bold and readable at very small size, "
+            "no outlines around the grid, no cell borders, no boxes around the icons, "
+            "flat vector, no gradient, no shadow, "
+            "no text, no letters, no numbers, no watermark, no signature"
+        ),
+    },
     # 空状態（まだ誰も登録していない画面）用のイラスト
     "empty": {
         "aspect": "1:1",
