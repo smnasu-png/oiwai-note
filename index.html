@@ -1,0 +1,29 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#d6336c">
+<meta name="description" content="お友達のVTuberさん・リスナーさんの誕生日やデビュー日を、この端末の中だけで管理するノート。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>おいわいノート</title>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./app.css">
+<link rel="icon" href="./icons/icon-192.png">
+<!-- iOS は PNG しか受け付けない（SVG 不可） -->
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+<!-- manifest の display だけだと古い iOS で全画面にならないので両方書く -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="おいわいノート">
+
+<header class="topbar">
+  <div class="brand"><span class="ic">🎂</span>おいわいノート</div>
+  <div class="sub" id="topsub">読み込み中…</div>
+</header>
+
+<main class="wrap" id="view"></main>
+
+<nav class="tabbar" id="tabbar"></nav>
+
+<script type="module" src="./js/main.js"></script>

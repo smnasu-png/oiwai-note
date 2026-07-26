@@ -1,0 +1,137 @@
+"""おいわいノートの画像素材を Vertex AI Imagen 4 Fast で生成する。
+
+方針は MEM\\image_generation_policy.md に従う（Imagen 系 / DALL-E 系のみ許可）。
+生成パターンは affiliate-engine/scripts/smoke_imagen.py を踏襲。
+
+  python tools/gen_assets.py             # 全部
+  python tools/gen_assets.py --only ogp  # 特定グループだけ
+  python tools/gen_assets.py --n 2       # 候補数を変える
+
+出力: assets_raw/<group>_<nn>.png （git 追跡外。採用したものだけ icons/ 等へ移す）
+コスト: $0.02/枚。既定は 3 グループ × 3 候補 = 9 枚 ≈ $0.18。
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+if sys.platform == "win32":
+    os.environ["PYTHONIOENCODING"] = "utf-8"
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+from google import genai
+from google.genai import types
+
+GCP_PROJECT = "project-2f7dd741-b8b2-4133-a78"
+GCP_LOCATION = "us-central1"
+MODEL = "imagen-4.0-fast-generate-001"
+
+OUT_DIR = ROOT / "assets_raw"
+
+# 共通の style 指定。日本語テキストは生成が破綻するので必ず no text を入れる。
+STYLE = (
+    "flat vector illustration, soft pastel palette with dusty rose pink #D4537E, "
+    "cream background, gentle rounded shapes, minimal, cute Japanese stationery aesthetic, "
+    "even lighting, no text, no letters, no numbers, no watermark, no signature"
+)
+
+GROUPS: dict[str, dict] = {
+    # 空状態（まだ誰も登録していない画面）用のイラスト
+    "empty": {
+        "aspect": "1:1",
+        "prompt": (
+            "A single empty open notebook lying flat, with a few tiny paper confetti pieces "
+            "and one small ribbon resting beside it, lots of empty space, calm and inviting, "
+            f"{STYLE}"
+        ),
+    },
+    # SNS / BOOTH 用の紹介画像
+    "ogp": {
+        "aspect": "16:9",
+        "prompt": (
+            "A small celebration scene on a cream desk: a tiny birthday cake with one candle, "
+            "a party popper, a folded calendar page and scattered pastel confetti, "
+            "arranged with generous empty space on the left for a title to be placed later, "
+            f"{STYLE}"
+        ),
+    },
+    # アプリアイコン候補（SVG 版と見比べて良い方を採用する）
+    #
+    # 1 回目の失敗: 「App icon」と書くと、アイコンそのものではなく
+    # 「角丸の板が置かれている絵」を描き、外周にクリーム色の額縁が入る。
+    # OS 側がさらにマスクをかけるので二重の余白になり使えない。
+    # → full bleed を強く指定し、「icon」という語を避ける。
+    "icon": {
+        "aspect": "1:1",
+        "prompt": (
+            "Full bleed square graphic. The dusty rose pink #D4537E background color "
+            "fills the entire square edge to edge, reaching all four corners and all four edges. "
+            "No border, no frame, no margin, no rounded corners, no drop shadow, no canvas, "
+            "no mockup, no device, not a photo of a screen. "
+            "Centered on it, one cream white round birthday cake with a single lit candle, "
+            "drawn as a bold simple flat silhouette that stays readable when shrunk very small, "
+            "thick clean shapes, the cake occupying about 70 percent of the square, "
+            "flat vector illustration, two colors only, "
+            "no text, no letters, no numbers, no watermark, no signature"
+        ),
+    },
+}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", choices=sorted(GROUPS), help="このグループだけ生成")
+    ap.add_argument("--n", type=int, default=3, help="グループごとの候補数")
+    args = ap.parse_args()
+
+    groups = {args.only: GROUPS[args.only]} if args.only else GROUPS
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    print(f"Vertex AI: project={GCP_PROJECT} location={GCP_LOCATION} model={MODEL}")
+    print(f"groups={list(groups)} n={args.n} -> {OUT_DIR}")
+    client = genai.Client(vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION)
+
+    total = 0
+    failed = 0
+    for name, spec in groups.items():
+        t0 = time.time()
+        try:
+            result = client.models.generate_images(
+                model=MODEL,
+                prompt=spec["prompt"],
+                config=types.GenerateImagesConfig(
+                    number_of_images=args.n,
+                    aspect_ratio=spec["aspect"],
+                    person_generation="DONT_ALLOW",
+                ),
+            )
+        except Exception as e:
+            print(f"FAIL [{name}]: {type(e).__name__}: {e}")
+            failed += 1
+            continue
+
+        imgs = result.generated_images or []
+        print(f"OK [{name}]: {len(imgs)} image(s) in {time.time() - t0:.1f}s")
+        for i, gen in enumerate(imgs, 1):
+            p = OUT_DIR / f"{name}_{i:02d}.png"
+            gen.image.save(str(p))
+            print(f"  saved: {p.name} ({p.stat().st_size // 1024} KB)")
+            total += 1
+
+        # 連続リクエストを避ける（affiliate-engine の image_pipeline.py と同じ配慮）
+        time.sleep(2)
+
+    print(f"done: {total} image(s), {failed} group(s) failed")
+    return 1 if failed and total == 0 else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

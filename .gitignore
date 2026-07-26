@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 実データは絶対にコミットしない（リスナーさん・お友達の誕生日は個人情報）
+*.export.json
+data/
+backup/
+
+# 画像生成の候補置き場。採用したものだけ icons/ 等へ手で移す
+assets_raw/
+
+# Python packaging artifacts
+dist/
+*.egg-info/
+
+# Secrets
+.env
+*.env
+secrets/

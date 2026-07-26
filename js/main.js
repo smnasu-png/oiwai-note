@@ -1,0 +1,324 @@
+// @ts-check
+/**
+ * 起動・ハッシュルーティング・イベント委譲。
+ *
+ * ここが **new Date() を呼ぶ唯一の場所**。ロジック側（anniversary.js）には
+ * today を引数で渡し続ける。おかげでどの日付でも決定論的にテストできる。
+ *
+ * 画面遷移をハッシュにしているのは、iOS のホーム画面アプリで通常のリンクを
+ * 踏むと Safari が別で開いて全画面が抜けてしまうため。
+ */
+
+import { loadFrom, saveTo, importInto, parseDoc, KEY, BAK, PRE_IMPORT } from "./storage.js";
+import { mergeDocs } from "./merge.js";
+import { esc } from "./dom.js";
+import { renderHome } from "./views/home.js";
+import { renderPeople } from "./views/people.js";
+import { renderPersonEdit, collectPersonForm } from "./views/person_edit.js";
+import { renderSettings, exportText } from "./views/settings.js";
+
+const backend = window.localStorage;
+
+const state = {
+  doc: null,
+  loadError: null,
+  rescued: null,
+};
+
+/** 端末のローカル日付を「今日」の正とする。UTC には変換しない。 */
+function today() {
+  const n = new Date();
+  return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+export function save() {
+  saveTo(backend, state.doc);
+}
+
+const TABS = [
+  ["home", "#/home", "🏠", "ホーム"],
+  ["people", "#/people", "👥", "みんな"],
+  ["settings", "#/settings", "⚙️", "設定"],
+];
+
+function renderTabbar(active) {
+  return TABS.map(
+    ([key, href, ic, label]) =>
+      `<a class="${key === active ? "on" : ""}" href="${href}">` +
+      `<span class="ic">${ic}</span>${label}</a>`
+  ).join("");
+}
+
+function parseRoute() {
+  const raw = location.hash.replace(/^#/, "") || "/home";
+  const parts = raw.split("/").filter(Boolean);
+  return { name: parts[0] || "home", param: parts[1] || null };
+}
+
+function render() {
+  const route = parseRoute();
+  const view = document.getElementById("view");
+  const tabbar = document.getElementById("tabbar");
+  const sub = document.getElementById("topsub");
+  if (!view || !tabbar || !sub) return;
+
+  let html = "";
+  let activeTab = route.name;
+
+  if (route.name === "person") {
+    activeTab = "people";
+    const person = route.param === "new"
+      ? null
+      : state.doc.people.find((p) => p.id === route.param) || null;
+    html = renderPersonEdit(person);
+  } else if (route.name === "people") {
+    html = renderPeople(state.doc, today());
+  } else if (route.name === "settings") {
+    html = renderSettings(state.doc);
+  } else {
+    html = renderHome(state.doc, today(), state.loadError, state.rescued);
+  }
+
+  view.innerHTML = html;
+  tabbar.innerHTML = renderTabbar(activeTab);
+
+  const n = state.doc.people.length;
+  sub.textContent = n === 0 ? "まだ誰も登録されていません" : `${n}人を登録中`;
+
+  window.scrollTo(0, 0);
+}
+
+/* --- 操作 --- */
+
+function newId(prefix) {
+  const rand = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+  return `${prefix}_${rand.replace(/-/g, "").slice(0, 12)}`;
+}
+
+function savePerson() {
+  const form = collectPersonForm();
+  if (form.error) {
+    const box = document.getElementById("formerr");
+    if (box) box.textContent = form.error;
+    return;
+  }
+
+  const existing = state.doc.people.find((p) => p.id === form.person.id);
+  const before = existing ? existing.anniversaries || [] : [];
+
+  form.person.anniversaries = form.person.anniversaries.map((a) => {
+    const old = a.id ? before.find((o) => o.id === a.id) : null;
+    return {
+      ...a,
+      id: a.id || newId("a"),
+      // フォームは「祝った」記録を持っていないので、編集で消さないよう引き継ぐ
+      lastCelebratedYear: old ? old.lastCelebratedYear : null,
+    };
+  });
+
+  if (existing) {
+    Object.assign(existing, form.person, { id: existing.id, updatedAt: nowIso() });
+  } else {
+    state.doc.people.push({
+      ...form.person,
+      id: newId("p"),
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    });
+  }
+  save();
+  location.hash = "#/home";
+}
+
+function deletePerson(id) {
+  const person = state.doc.people.find((p) => p.id === id);
+  if (!person) return;
+  if (!confirm(`「${person.name}」を消します。元に戻せません。よろしいですか？`)) return;
+  state.doc.people = state.doc.people.filter((p) => p.id !== id);
+  save();
+  location.hash = "#/home";
+}
+
+function toggleCelebrated(el) {
+  const person = state.doc.people.find((p) => p.id === el.dataset.person);
+  const anniv = person && person.anniversaries.find((a) => a.id === el.dataset.anniv);
+  if (!anniv) return;
+  // 「今年ぶんを祝ったか」なので、対象の年はボタン自身が持っている
+  const year = Number(el.dataset.year);
+  anniv.lastCelebratedYear = anniv.lastCelebratedYear === year ? null : year;
+  save();
+  render();
+}
+
+/* --- 起動 --- */
+
+function ioBox() {
+  return /** @type {HTMLTextAreaElement|null} */ (document.getElementById("io-text"));
+}
+
+function ioMsg(text) {
+  const el = document.getElementById("io-msg");
+  if (el) el.textContent = text;
+}
+
+const ACTIONS = {
+  "save-person": () => savePerson(),
+  "delete-person": (el) => deletePerson(el.dataset.id),
+  celebrate: (el) => toggleCelebrated(el),
+
+  "add-anniv": () => {
+    const list = document.getElementById("annivs");
+    const tpl = document.getElementById("anniv-template");
+    if (list && tpl) list.insertAdjacentHTML("beforeend", tpl.textContent || "");
+  },
+  "remove-anniv": (el) => {
+    const row = el.closest(".anniv-row");
+    if (row) row.remove();
+  },
+
+  "export-text": () => {
+    const box = ioBox();
+    if (!box) return;
+    box.value = exportText(state.doc);
+    state.doc.settings.lastBackupAt = nowIso();
+    save();
+    ioMsg(`${state.doc.people.length}人ぶんを書き出しました。この文字を全部コピーして残してください。`);
+  },
+
+  "copy-text": async () => {
+    const box = ioBox();
+    if (!box || !box.value) {
+      ioMsg("先に「文字で書き出す」を押してください。");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(box.value);
+      ioMsg("コピーしました。");
+    } catch {
+      // 権限が下りない環境向け。選択状態にして手動コピーしてもらう
+      box.focus();
+      box.select();
+      ioMsg("コピーできなかったので選択しました。長押しでコピーしてください。");
+    }
+  },
+
+  "import-text": () => {
+    const box = ioBox();
+    if (!box || !box.value.trim()) {
+      ioMsg("上の欄に、書き出した文字を貼り付けてください。");
+      return;
+    }
+    const before = state.doc.people.length;
+    if (before > 0 && !confirm(`今の${before}人を消して入れ替えます。よろしいですか？`)) return;
+
+    const result = importInto(backend, box.value);
+    if (!result.ok) {
+      ioMsg(`読み込めませんでした。${result.error}`);
+      return;
+    }
+    boot();
+    ioMsg(`入れ替えました。${before}人 → ${state.doc.people.length}人`);
+  },
+
+  "merge-text": () => {
+    const box = ioBox();
+    if (!box || !box.value.trim()) {
+      ioMsg("上の欄に、書き出した文字を貼り付けてください。");
+      return;
+    }
+
+    // 検証を全部通ってから書く。途中で失敗しても今のデータには触れない。
+    let incoming;
+    try {
+      incoming = parseDoc(box.value);
+    } catch (e) {
+      ioMsg(`読み込めませんでした。${(e && e.message) ?? e}`);
+      return;
+    }
+
+    const { doc, report } = mergeDocs(state.doc, incoming);
+    backend.setItem(PRE_IMPORT, backend.getItem(KEY) || "");
+    state.doc = doc;
+    save();
+    render(); // 設定画面を組み直してから、その上に結果を書く
+
+    // 黙って成功したことにしない。何が起きたか必ず伝える。
+    let msg = `合体しました。追加 ${report.added}人 / 更新 ${report.updated}人 / 変更なし ${report.unchanged}人`;
+    if (report.sameName.length) {
+      msg += `　⚠ 同じ名前の人がいます（別人として残しました）: ${report.sameName.join("、")}`;
+    }
+    ioMsg(msg);
+  },
+
+  "undo-import": () => {
+    const snapshot = backend.getItem(PRE_IMPORT);
+    if (snapshot == null) {
+      ioMsg("戻せる取り込みがありません。");
+      return;
+    }
+    if (!confirm("取り込む前の状態に戻します。よろしいですか？")) return;
+    backend.setItem(KEY, snapshot);
+    backend.removeItem(PRE_IMPORT);
+    boot();
+    ioMsg(`戻しました。${state.doc.people.length}人`);
+  },
+
+  "refresh-app": async () => {
+    // 「直したのに iPhone では古い画面のまま」から抜け出すための保険
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    location.reload();
+  },
+
+  wipe: () => {
+    if (!confirm(`${state.doc.people.length}人ぶんのデータを全部消します。元に戻せません。`)) return;
+    if (!confirm("本当に消しますか？ 書き出して残していない場合、二度と戻りません。")) return;
+    backend.removeItem(KEY);
+    backend.removeItem(BAK);
+    boot();
+  },
+};
+
+// 数百件のカードでもリスナーは1個で済ませる（haishin-navi の流儀）
+document.addEventListener("click", (e) => {
+  const el = /** @type {HTMLElement} */ (e.target).closest("[data-act]");
+  if (!el) return;
+  const act = ACTIONS[el.dataset.act];
+  if (!act) return;
+  e.preventDefault();
+  act(el);
+});
+
+window.addEventListener("hashchange", render);
+
+function boot() {
+  const loaded = loadFrom(backend);
+  state.doc = loaded.doc;
+  state.loadError = loaded.error;
+  state.rescued = loaded.rescued;
+  render();
+}
+
+boot();
+
+// オフラインで起動できるようにする。通知には一切使わない。
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {
+      // file:// で開いた等。オフライン対応が無いだけでアプリ自体は動く
+    });
+  });
+}
+
+// 設定画面などから使う
+window.oiwai = { state, save, render, esc };
