@@ -72,16 +72,26 @@ GROUPS: dict[str, dict] = {
             "no text, no letters, no watermark, no signature"
         ),
     },
-    # 空状態のイラスト。今のクリーム色のノートは夜空に合わないので作り直す。
+    # 空状態のイラスト。
+    #
+    # 1回目の失敗: 背景ごと生成して、そのまま四角い画像として貼っていた。
+    # ページの地がすでに夜空なので、絵の中の夜空と二重になり、真ん中に
+    # 横一直線の継ぎ目と箱の輪郭が出た。
+    # → 抜きやすい単色の上に描かせ、UIアイコンと同じように背景を抜いて、
+    #   本物の夜空の上に直接浮かべる。
     "night_empty": {
         "aspect": "1:1",
         "prompt": (
-            "A closed notebook lying on a dark surface under a night sky, seen from above, "
-            "with a faint milky way band and small stars behind it. "
-            "Deep navy and indigo, the notebook a muted dusty rose with a thin gold edge. "
-            "Calm, quiet, lots of empty space, very low contrast, muted colours, "
-            "flat illustration, soft shapes. "
-            "No people, no text, no letters, no watermark, no signature"
+            "A single closed notebook floating, seen at a slight angle, "
+            "centered on a completely flat plain pure green screen background, "
+            "the green filling every corner evenly with no gradient and no shadow on it. "
+            "The notebook has a deep indigo cover with a thin warm gold edge and "
+            "a slim gold bookmark ribbon, and a small scatter of tiny pale gold stars "
+            "drifting up from its top edge. "
+            "Flat illustration, soft simple shapes, muted, elegant, "
+            "the object occupying about half the frame. "
+            "No cast shadow, no ground, no horizon, no sky, no people, "
+            "no text, no letters, no watermark, no signature"
         ),
     },
     # UI アイコン一式。

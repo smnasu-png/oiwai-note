@@ -1,0 +1,16 @@
+/* 見出し用の明朝。tools/make_font.py が生成する。手で編集しない。
+ *
+ * Noto Serif JP — SIL Open Font License 1.1
+ * https://scripts.sil.org/OFL
+ *
+ * 字を絞って同梱している（外部から取りに行かない）。
+ * 入っている字は tools/make_font.py の CHARS を参照。
+ * 名前など任意の漢字が入る場所にはこの書体を使わないこと。
+ */
+@font-face {
+  font-family: "OiwaiSerif";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("fonts/oiwai-serif.woff2") format("woff2");
+}

@@ -81,6 +81,17 @@ body {
 
 .wrap { max-width: 620px; margin: 0 auto; padding: 0 14px; }
 
+/* 見出し用の明朝（font.css で読み込む Noto Serif JP の絞り込み版）。
+ *
+ * **固定の文言しか入らない場所にだけ使う。** 名前は任意の漢字なので、
+ * 字を絞ったこの書体では出せず、途中でゴシックに切り替わって見える。
+ * だからカードの中身・チップ・入力欄には使わない。
+ */
+.serif {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 600;
+}
+
 /* ヘッダー。星雲の帯を敷き、その上に暗い膜を重ねて題字を読めるようにする */
 .topbar {
   position: sticky;
@@ -93,12 +104,14 @@ body {
   padding: 13px 16px 12px;
 }
 .topbar .brand {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 20px;
+
   display: flex;
   align-items: center;
   gap: 9px;
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 .topbar .sub { color: var(--ink-3); font-size: 12.5px; margin-top: 1px; }
 
@@ -124,6 +137,8 @@ body {
  * カードの外＝空の上に直接乗る唯一の文字なので、影を入れて
  * 明るい星雲の上でも必ず読めるようにする。 */
 .sect {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
   font-size: 12px;
   font-weight: 700;
   color: var(--ink-2);
@@ -247,6 +262,8 @@ body {
 
 /* 右端の日数。数字は等幅にして桁がそろうようにする */
 .until {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
   flex: none;
   text-align: right;
   font-size: 12.5px;
@@ -301,7 +318,14 @@ button.wide { width: 100%; }
   button:active, .btn:active { transform: none; }
 }
 
-.empty { text-align: center; color: var(--ink-2); padding: 44px 16px 56px; font-size: 15px; }
+/* 空状態はカードが無く、文字がそのまま空に乗る。見出しと同じく影で読ませる */
+.empty {
+  text-align: center;
+  color: var(--ink-2);
+  padding: 44px 16px 56px;
+  font-size: 15px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.75);
+}
 .empty img { width: 200px; max-width: 60%; height: auto; border-radius: var(--radius); }
 .empty .lead { margin-top: 14px; font-size: 16px; color: var(--ink); font-weight: 700; }
 .empty .row { justify-content: center; margin-top: 16px; }
@@ -330,6 +354,8 @@ button.wide { width: 100%; }
 .calmonth { overflow: hidden; padding: 0; }
 .calmonth.current { border-color: var(--accent-line); }
 .calhead {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -363,6 +389,8 @@ button.wide { width: 100%; }
 .calrow.done { opacity: 0.5; }
 .calrow.istoday { background: var(--accent-bg); }
 .calday {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -394,6 +422,8 @@ button.wide { width: 100%; }
 /* flex の親には text-overflow が効かないので、切り詰める文字は中の span に入れる */
 .calmeta .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calstate {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
   font-size: 11.5px;
   font-weight: 700;
   color: var(--accent);

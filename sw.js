@@ -7,7 +7,7 @@
  */
 
 /* リリースのたびに手で上げる。activate で古いキャッシュを全部消す。 */
-const CACHE = "oiwai-v7";
+const CACHE = "oiwai-v9";
 
 /* ここに並べたファイルは全部実在していないと addAll() ごと失敗し、
    Service Worker が入らずオフラインで白画面になる。
@@ -16,6 +16,8 @@ const PRECACHE = [
   "./",
   "./index.html",
   "./app.css",
+  "./font.css",
+  "./fonts/oiwai-serif.woff2",
   "./manifest.webmanifest",
   "./js/main.js",
   "./js/anniversary.js",
@@ -45,7 +47,7 @@ const PRECACHE = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon-180.png",
-  "./icons/empty.jpg",
+  "./icons/empty.png",
   "./icons/sky.jpg",
   "./icons/skyband.jpg",
 ];
