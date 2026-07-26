@@ -2,8 +2,10 @@
 /**
  * みんな。登録した全員を一覧する。
  *
- * 数百人を想定するが、仮想スクロールは入れない。検索で絞れるので
- * 「初期100件 + もっと見る」で足りる。複雑さに見合わない。
+ * カードを積むのではなく行で詰める。1人ずつ大きなカードにすると画面に
+ * 4人しか入らず、「誰がいたか」を見渡すという一覧の目的を果たせない。
+ *
+ * 数百人を想定するが仮想スクロールは入れない。「初期100件＋もっと見る」で足りる。
  */
 
 import { buildOccurrences } from "../anniversary.js";
@@ -14,57 +16,45 @@ import { esc, when } from "../dom.js";
 const PAGE = 100;
 
 /**
- * その人の「次にお祝いする日」を1行の文章にする。
+ * その人の次のお祝いを短く出す。
  *
- * 以前は「🎏 7/29」とだけ出していたが、それが何の日で、
- * いつ来るのかが読み取れなかった。何の日か・あと何日かまで書く。
+ * 以前は「7/29」とだけ出していて、何の日でいつ来るのか読み取れなかった。
+ * 種類のアイコン・日付・区分までを1行に収める。
  */
-function nextLine(item) {
-  if (!item) return `<div class="meta">記念日はまだ登録されていません</div>`;
-
+function subline(person, item) {
+  const kind = KINDS[person.kind] || "その他";
+  if (!item) {
+    return `<span class="calmeta">${esc(kind)}・記念日はまだありません</span>`;
+  }
   const type = ANNIV_TYPES[item.anniv.type] || ANNIV_TYPES.custom;
   const label =
     item.anniv.type === "custom" && item.anniv.label ? item.anniv.label : type.label;
-
-  const whenText =
-    item.occ.daysUntil === 0
-      ? "今日"
-      : item.occ.daysUntil === 1
-        ? "明日"
-        : `あと${item.occ.daysUntil}日`;
-
+  // 記念日名が長いと2行に折り返して行の高さが揃わなくなるので、省略して1行に収める
   return `
-<div class="meta">
-  <span class="nextlabel">次のお祝い</span>
+<span class="calmeta">
   <i class="i i-${esc(type.icon)}"></i>
-  <b>${esc(item.occ.month)}月${esc(item.occ.day)}日</b>
-  <span>${esc(label)}</span>
-  <span class="chip ${item.occ.daysUntil <= 7 ? "" : "plain"}">${esc(whenText)}</span>
-</div>`;
+  <span class="clip">${esc(item.occ.month)}/${esc(item.occ.day)} ${esc(label)}・${esc(kind)}</span>
+</span>`;
+}
+
+function untilText(item) {
+  if (!item) return "";
+  const n = item.occ.daysUntil;
+  return n === 0 ? "今日" : n === 1 ? "明日" : `あと${n}日`;
 }
 
 function row(person, item) {
-  const care = person.care || {};
-  const ng = (care.ngTopics || []).length;
-
+  const ng = ((person.care || {}).ngTopics || []).length;
   return `
-<div class="card" style="padding:12px 14px">
-  <div class="chips">
-    <span class="chip plain">${esc(KINDS[person.kind] || "その他")}</span>
-    ${(person.tags || []).map((t) => `<span class="chip plain">${esc(t)}</span>`).join("")}
-    ${when(ng, `<span class="chip red"><i class="i i-warn"></i>${ng}件</span>`)}
-  </div>
-  <div class="headline" style="margin:7px 0 4px">
-    <span class="avatar blank" data-avatar="${esc(person.id)}">${esc(initialOf(person.name))}</span>
-    <div style="min-width:0;flex:1">
-      <div class="title">${esc(person.name)}</div>
-      ${nextLine(item)}
-    </div>
-  </div>
-  <div class="row">
-    <a class="btn tiny soft" href="#/person/${esc(person.id)}">編集</a>
-  </div>
-</div>`;
+<a class="personrow" href="#/person/${esc(person.id)}">
+  <span class="avatar blank" data-avatar="${esc(person.id)}">${esc(initialOf(person.name))}</span>
+  <span class="calbody">
+    <span class="calname">${esc(person.name)}</span>
+    ${subline(person, item)}
+  </span>
+  ${when(ng, `<span class="chip red"><i class="i i-warn"></i>${ng}</span>`)}
+  <span class="calstate">${esc(untilText(item))}</span>
+</a>`;
 }
 
 /**
@@ -77,10 +67,8 @@ export function renderPeople(doc, today) {
   if (!people.length) {
     return `
 <div class="empty">
-  <div>まだ誰も登録されていません。</div>
-  <div style="margin-top:14px">
-    <a class="btn primary" href="#/person/new">最初のひとりを追加</a>
-  </div>
+  <div class="lead">まだ誰も登録されていません</div>
+  <div class="row"><a class="btn primary" href="#/person/new">最初のひとりを追加</a></div>
 </div>`;
   }
 
@@ -96,10 +84,13 @@ export function renderPeople(doc, today) {
   const shown = sorted.slice(0, PAGE);
 
   return (
-    `<div class="hint">${people.length}人を登録中（五十音順）。` +
-    `${when(sorted.length > PAGE, `ここには先頭${PAGE}人だけ出しています。`)}</div>` +
-    shown.map((p) => row(p, soonest.get(p.id))).join("") +
-    `<div class="row" style="margin:18px 0 8px">
+    `<div class="sect">五十音順 ${people.length}人</div>` +
+    `<div class="rowlist">${shown.map((p) => row(p, soonest.get(p.id))).join("")}</div>` +
+    when(
+      sorted.length > PAGE,
+      `<div class="hint">ここには先頭${PAGE}人だけ出しています。</div>`
+    ) +
+    `<div class="row" style="margin:16px 0 8px">
        <a class="btn primary wide" href="#/person/new">＋ 追加する</a>
      </div>`
   );

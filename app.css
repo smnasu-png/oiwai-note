@@ -1,25 +1,75 @@
 /* おいわいノート
  *
- * haishin-navi の haishin_navi/ui.py SHARED_HEAD を移植し、アクセントを
- * お祝いピンクに固定したもの。視認性最優先（白背景＋濃い文字、十分な文字サイズ）。
- * 外部フォント・外部CSSは読まない（ネットワーク送信ゼロの原則）。
+ * 落ち着いた手帳。お祝いの道具だが、使う瞬間は「誰を祝うんだっけ」と
+ * 静かに確かめる場面なので、画面ではしゃがない。
+ *
+ * 配色の要点: 地を無彩色寄りの白にして、薔薇色は「意味のあるところ」だけに使う。
+ * 全部をピンクにすると、アクセントが何も引き立てなくなる。
+ *
+ * 外部フォント・外部CSSは読まない（どこにも通信しない原則）。
  */
 
 :root {
-  --bg: #fdf4f7;
-  --surface: #ffffff;
-  --surface2: #fbf1f4;
-  --line: #ecdfe4;
-  --line2: #dcc7cf;
-  --txt: #1e1418;
-  --muted: #6b5560;
-  --muted2: #96828b;
-  --accent: #d6336c;
+  color-scheme: light dark;
+
+  --paper: #fcfaf8;      /* 純グレーではなく、わずかに暖色へ寄せた地 */
+  --card: #ffffff;
+  --sunken: #f6f1f0;
+
+  --ink: #2a1f23;        /* 黒ではなく、赤紫寄りの黒 */
+  --ink-2: #6e5f65;
+  --ink-3: #9c8d93;
+
+  --line: #ece4e5;
+  --line-2: #ddd0d3;
+
+  --accent: #b81e52;     /* お菓子の色ではなく、インクの色 */
+  --accent-bg: #fbedf2;
+  --accent-line: #f0cfda;
   --on-accent: #ffffff;
-  --ok: #0a8f5b;
-  --danger: #d62f49;
-  --radius: 16px;
-  --shadow: 0 2px 8px rgba(60, 20, 35, 0.07), 0 1px 2px rgba(60, 20, 35, 0.05);
+
+  --gold: #8a6516;       /* 周年・年齢。ピンク一色を避けるための第二色 */
+  --gold-bg: #fbf2e2;
+  --gold-line: #eddcbd;
+
+  --warn: #a62b22;
+  --warn-bg: #fceeed;
+  --warn-line: #f2ccc9;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgba(42, 31, 35, 0.05), 0 4px 14px rgba(42, 31, 35, 0.045);
+}
+
+/* 対象の活動時間が深夜に寄っているので、暗い画面は装飾ではなく実用。 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #161114;
+    --card: #201a1e;
+    --sunken: #2a2226;
+
+    --ink: #f3eaed;
+    --ink-2: #bcaab1;
+    --ink-3: #8b7a81;
+
+    --line: #322830;
+    --line-2: #45383f;
+
+    --accent: #ff8fb3;
+    --accent-bg: #3a2029;
+    --accent-line: #573039;
+    --on-accent: #2a1017;
+
+    --gold: #e3b667;
+    --gold-bg: #362b1a;
+    --gold-line: #4d3d22;
+
+    --warn: #ff9a90;
+    --warn-bg: #3a2220;
+    --warn-line: #55302c;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
+  }
 }
 
 * {
@@ -29,111 +79,99 @@
 
 body {
   margin: 0;
-  color: var(--txt);
-  background-color: var(--bg);
-  /* 薄い紙吹雪。画像ファイルではなく data URI の SVG（約 0.4KB） */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='%23f0cdd8'%3E%3Crect x='10' y='8' width='5' height='9' rx='1' transform='rotate(24 12 12)'/%3E%3Ccircle cx='54' cy='19' r='2.5'/%3E%3Crect x='36' y='46' width='4' height='8' rx='1' transform='rotate(-38 38 50)'/%3E%3Ccircle cx='15' cy='58' r='2'/%3E%3Cpath d='M62 52l4 3-4 3z'/%3E%3C/g%3E%3C/svg%3E");
+  color: var(--ink);
+  background: var(--paper);
   min-height: 100vh;
-  padding-bottom: 88px;
+  padding-bottom: 92px;
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.6;
-  font-weight: 500;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
 }
 
-.wrap {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 14px;
-}
+.wrap { max-width: 620px; margin: 0 auto; padding: 0 14px; }
 
 /* ヘッダー */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--surface);
+  background: var(--card);
   border-bottom: 1px solid var(--line);
-  padding: 13px 16px;
+  padding: 12px 16px 11px;
 }
 .topbar .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 800;
-  font-size: 19px;
-  color: var(--txt);
+  gap: 9px;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.01em;
 }
-.topbar .brand .ic { font-size: 21px; }
-.topbar .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.topbar .sub { color: var(--ink-3); font-size: 12.5px; margin-top: 1px; }
 
-/* ヒント帯・警告帯 */
+/* ヒント帯 */
 .hint {
-  background: var(--surface2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.55;
+  background: var(--sunken);
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.6;
   padding: 11px 13px;
   margin: 12px 0;
 }
-.hint b { color: var(--txt); font-weight: 700; }
-.hint.warn { background: #fdecef; border-color: #f6c6cf; color: #7a1c2b; }
+.hint b { color: var(--ink); font-weight: 700; }
+.hint.warn {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+}
+.hint.warn b { color: var(--warn); }
 
-/* セクション見出し */
+/* 節見出し。太字を重ねず、字間と色で段差をつける */
 .sect {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--muted);
-  margin: 20px 2px 2px;
-  letter-spacing: 0.02em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-3);
+  letter-spacing: 0.09em;
+  margin: 22px 4px 8px;
 }
 
 /* カード */
 .card {
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 15px;
-  margin: 12px 0;
+  padding: 14px 15px;
+  margin: 10px 0;
   box-shadow: var(--shadow);
 }
-/* 一辺だけのボーダーは角丸にしない */
-.card.today {
-  border-color: var(--accent);
-  border-left: 5px solid var(--accent);
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-.card.done { opacity: 0.55; }
+.card.today { border-color: var(--accent-line); background: var(--accent-bg); }
+.card.done { opacity: 0.5; }
 
+.title { font-weight: 700; font-size: 17px; line-height: 1.35; }
 .meta {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 12.5px;
+  color: var(--ink-2);
   display: flex;
-  gap: 7px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
 }
-.title { font-weight: 800; font-size: 17px; margin: 7px 0; color: var(--txt); }
-.body { margin: 8px 0; white-space: pre-wrap; font-size: 16px; color: var(--txt); }
+.body { margin: 9px 0 0; white-space: pre-wrap; font-size: 14px; color: var(--ink-2); }
 
 /* アイコン
  *
- * 絵柄は生成画像（icons/ui/*.png）だが、色は焼き込まず alpha だけを使い、
- * mask で currentColor を流し込む。こうすると1枚の画像を選択中/非選択で
- * 別の色に使い回せるし、配色を変えても勝手に追随する。
- * 絵文字をやめた理由は、OS ごとに見た目が変わって統一感が出ないため。
+ * 大きさは文字サイズから継承させない。文字12pxのチップの中でアイコンまで
+ * 12pxになると、隣の太字の日本語に負けて消える。
  */
-/* 大きさは文字サイズから継承させず、場所ごとに px で決める。
- * em にすると、12px のチップ内でアイコンまで 12px になって読めなくなる。 */
 .i {
   display: inline-block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   background-color: currentColor;
-  vertical-align: -0.24em;
+  vertical-align: -0.28em;
   flex: none;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
@@ -155,164 +193,196 @@ body {
 .i-warn { -webkit-mask-image: url("icons/ui/warn.png"); mask-image: url("icons/ui/warn.png"); }
 .i-gift { -webkit-mask-image: url("icons/ui/gift.png"); mask-image: url("icons/ui/gift.png"); }
 
-/* 場所ごとの大きさ */
-.chip .i { width: 17px; height: 17px; margin-right: 1px; }
-.meta .i { width: 18px; height: 18px; }
-.calmeta .i { width: 18px; height: 18px; }
-.tabbar a .i { width: 27px; height: 27px; }
+.chip .i { width: 19px; height: 19px; }
+.tabbar a .i { width: 30px; height: 30px; }
 .topbar .brand .i { width: 26px; height: 26px; }
+.calmeta .i { width: 19px; height: 19px; }
 
 /* チップ */
 .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .chip {
-  /* アイコンを内側に置くので、行の高さではなく flex で縦中央に揃える */
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12.5px;
+  gap: 5px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 4px 11px;
+  padding: 3px 10px 3px 8px;
   border-radius: 999px;
-  /* color-mix 非対応ブラウザ向けの素の色を先に置く（Safari 16.1 以下） */
-  background: #fbe6ed;
+  background: var(--accent-bg);
   color: var(--accent);
-  border: 1px solid #f2c3d3;
-  background: color-mix(in srgb, var(--accent) 12%, white);
-  border-color: color-mix(in srgb, var(--accent) 28%, white);
+  border: 1px solid var(--accent-line);
+  white-space: nowrap;
 }
 .chip.solid { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.chip.red { background: #fdecef; color: var(--danger); border-color: #f6c6cf; }
-.chip.plain { background: var(--surface2); color: var(--muted); border-color: var(--line); }
-.chip.warm { background: #fdf1dd; color: #8a5a08; border-color: #f2ddb6; }
+.chip.gold { background: var(--gold-bg); color: var(--gold); border-color: var(--gold-line); }
+.chip.red { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+.chip.plain {
+  background: transparent;
+  color: var(--ink-2);
+  border-color: var(--line-2);
+  padding: 3px 10px;
+}
+
+/* 人の見出し行: アイコン / 名前 / 右端に日数 */
+.headline { display: flex; align-items: center; gap: 11px; }
+.headline .who { flex: 1; min-width: 0; }
+.headline .title,
+.headline .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 登録アイコン（相手の画像） */
+.avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--sunken);
+  flex: none;
+}
+.avatar.big { width: 88px; height: 88px; }
+.avatar.blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 19px;
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.avatar.blank.big { font-size: 34px; }
+
+/* 右端の日数。数字は等幅にして桁がそろうようにする */
+.until {
+  flex: none;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.until b { display: block; font-size: 15px; color: var(--accent); }
+.until.soon b { font-size: 17px; }
 
 /* ボタン */
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
 button, .btn {
   font-family: inherit;
   font-weight: 700;
-  font-size: 14.5px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 11px;
-  border: 1px solid var(--line2);
-  background: #fff;
-  color: var(--txt);
+  font-size: 14px;
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  color: var(--ink);
   cursor: pointer;
+  /* リンクをボタンの見た目にするので、下線は必ず消す */
+  text-decoration: none;
   transition: transform 0.06s ease, background 0.12s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
-button:active { transform: scale(0.97); }
-button:disabled { opacity: 0.6; cursor: progress; }
+button:active, .btn:active { transform: scale(0.98); }
+button:disabled { opacity: 0.55; cursor: progress; }
+button:focus-visible, .btn:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 button.primary {
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent);
-  box-shadow: var(--shadow);
 }
-button.soft, button.ghost { background: var(--surface2); color: var(--muted); border-color: var(--line); }
-button.danger { background: #fff; color: var(--danger); border-color: #f0b8c2; }
-button.tiny { min-height: 38px; font-size: 13.5px; padding: 0 13px; border-radius: 9px; }
+button.soft, .btn.soft { background: var(--sunken); color: var(--ink-2); border-color: transparent; }
+button.danger { background: var(--card); color: var(--warn); border-color: var(--warn-line); }
+button.tiny, .btn.tiny { min-height: 34px; font-size: 13px; padding: 0 12px; }
 button.wide { width: 100%; }
 
-/* 選ぶだけで足せるタグ */
-.tagchip {
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line2);
-  background: #fff;
-  color: var(--muted);
-  cursor: pointer;
-}
-.tagchip.on {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
+@media (prefers-reduced-motion: reduce) {
+  button, .btn { transition: none; }
+  button:active, .btn:active { transform: none; }
 }
 
-.nextlabel {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--muted2);
-  background: var(--surface2);
-  border-radius: 999px;
-  padding: 2px 8px;
-}
+.empty { text-align: center; color: var(--ink-2); padding: 44px 16px 56px; font-size: 15px; }
+.empty img { width: 200px; max-width: 60%; height: auto; border-radius: var(--radius); }
+.empty .lead { margin-top: 14px; font-size: 16px; color: var(--ink); font-weight: 700; }
+.empty .row { justify-content: center; margin-top: 16px; }
 
-/* 登録アイコン（相手の画像）。丸く切り抜いて並べる */
-.avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--surface2);
+/* 一覧の行。カードを積むより、行で詰めた方が人数を見渡せる */
+.rowlist {
+  background: var(--card);
   border: 1px solid var(--line);
-  flex: none;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
 }
-.avatar.big { width: 84px; height: 84px; }
-.avatar.blank {
+.personrow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 17px;
-  color: var(--accent);
-  background: #fbe6ed;
-  background: color-mix(in srgb, var(--accent) 12%, white);
+  gap: 11px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
 }
-.avatar.blank.big { font-size: 30px; }
-.headline { display: flex; align-items: center; gap: 11px; }
-.headline .title { margin: 0; }
+.personrow:last-child { border-bottom: none; }
+.personrow:active { background: var(--sunken); }
 
 /* カレンダー */
-.calmonth { overflow: hidden; }
-.calmonth.current { border-color: var(--accent); }
+.calmonth { overflow: hidden; padding: 0; }
+.calmonth.current { border-color: var(--accent-line); }
 .calhead {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 11px 14px;
-  background: var(--surface2);
+  padding: 10px 14px;
+  background: var(--sunken);
   border-bottom: 1px solid var(--line);
-  font-weight: 800;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 14px;
 }
-.calcount { color: var(--muted); font-weight: 700; font-size: 13px; }
-.calempty { padding: 14px; color: var(--muted2); font-size: 14px; }
+.calcount { color: var(--ink-3); font-weight: 700; font-size: 12px; }
+/* 誰もいない月は帯だけにして、間を詰める */
+.calmonth.empty-month { margin: 6px 0; box-shadow: none; }
+.calmonth.empty-month .calhead {
+  background: transparent;
+  border-bottom: none;
+  color: var(--ink-3);
+  font-weight: 400;
+  padding: 9px 14px;
+}
 .calrow {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   text-decoration: none;
-  color: var(--txt);
+  color: var(--ink);
 }
 .calrow:last-child { border-bottom: none; }
-.calrow.passed { opacity: 0.5; }
-.calrow.done { opacity: 0.55; }
-.calrow.istoday { background: #fdeef3; background: color-mix(in srgb, var(--accent) 8%, white); }
+.calrow.passed { opacity: 0.45; }
+.calrow.done { opacity: 0.5; }
+.calrow.istoday { background: var(--accent-bg); }
 .calday {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 34px;
+  width: 32px;
   flex: none;
-  line-height: 1.15;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
-.calday b { font-size: 19px; font-weight: 800; }
-.calday small { font-size: 11px; color: var(--muted2); }
+.calday b { font-size: 19px; font-weight: 700; }
+.calday small { font-size: 10.5px; color: var(--ink-3); }
 .calbody { flex: 1; min-width: 0; }
 .calname {
   display: block;
   font-weight: 700;
-  font-size: 15.5px;
+  font-size: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -321,36 +391,63 @@ button.wide { width: 100%; }
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 1px;
+  min-width: 0;
 }
-.calstate { font-size: 12px; font-weight: 700; color: var(--accent); flex: none; }
-.calrow.passed .calstate, .calrow.done .calstate { color: var(--muted2); }
-
-.empty { text-align: center; color: var(--muted); padding: 40px 16px 54px; font-size: 16px; }
-.empty img { width: 190px; max-width: 62%; height: auto; margin-bottom: 6px; }
+/* flex の親には text-overflow が効かないので、切り詰める文字は中の span に入れる */
+.calmeta .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calstate {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.calrow.passed .calstate, .calrow.done .calstate { color: var(--ink-3); }
 
 /* 入力 */
 input, select, textarea {
   font-family: inherit;
   /* 16px 未満にすると iOS がフォーカス時に画面をズームする */
   font-size: 16px;
-  font-weight: 500;
-  padding: 12px 13px;
-  border-radius: 11px;
-  border: 1px solid var(--line2);
-  background: #fff;
-  color: var(--txt);
+  font-weight: 400;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  color: var(--ink);
   width: 100%;
 }
-input::placeholder, textarea::placeholder { color: var(--muted2); }
-textarea { min-height: 84px; resize: vertical; }
-label.fld { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 4px 2px; }
-.fldwrap { margin: 12px 0; }
+input::placeholder, textarea::placeholder { color: var(--ink-3); }
+textarea { min-height: 82px; resize: vertical; }
+label.fld {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin: 0 0 5px 2px;
+}
+.fldwrap { margin: 13px 0; }
 .cols { display: flex; gap: 8px; }
-.cols > * { flex: 1; }
-.err { color: var(--danger); font-size: 13px; font-weight: 700; margin: 4px 0 0 2px; }
+.cols > * { flex: 1; min-width: 0; }
+.err { color: var(--warn); font-size: 13px; font-weight: 700; margin: 6px 0 0 2px; }
+
+/* 選ぶだけで足せるタグ */
+.tagchip {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.tagchip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 /* 下部タブバー */
 .tabbar {
@@ -361,31 +458,25 @@ label.fld { display: block; font-size: 13px; font-weight: 700; color: var(--mute
   z-index: 50;
   display: flex;
   /* ホームバーに被らないよう safe-area 分を足す */
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  background: var(--surface);
+  padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+  background: var(--card);
   border-top: 1px solid var(--line);
-  box-shadow: 0 -2px 10px rgba(60, 20, 35, 0.05);
 }
 .tabbar a {
   flex: 1;
   text-decoration: none;
-  color: var(--muted2);
+  color: var(--ink-3);
   text-align: center;
-  padding: 7px 4px;
-  border-radius: 12px;
-  font-size: 11.5px;
+  padding: 6px 2px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
   font-weight: 700;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
 }
-.tabbar a .ic { font-size: 22px; line-height: 1; }
-.tabbar a.on {
-  color: var(--accent);
-  background: #fdeef3;
-  background: color-mix(in srgb, var(--accent) 10%, white);
-}
+.tabbar a.on { color: var(--accent); }
 
 @media (max-width: 560px) {
   .wrap { padding: 0 12px; }

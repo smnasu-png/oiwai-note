@@ -9,7 +9,7 @@
  * その機能はスコープ外にしたので使い道が無くなった）。
  */
 
-import { ANNIV_TYPES, KINDS, validateAnniversary } from "../model.js";
+import { ANNIV_TYPES, KINDS, PLATFORMS, validateAnniversary } from "../model.js";
 import { initialOf } from "../avatars.js";
 import { esc, when } from "../dom.js";
 
@@ -23,6 +23,12 @@ export function takePendingAvatar() {
   const held = pendingAvatar;
   pendingAvatar = null;
   return held;
+}
+
+/** 保存済みの handles から、その種類の入力値を取り出す。 */
+function handleValue(person, platform) {
+  const hit = (person.handles || []).find((h) => h.platform === platform);
+  return hit ? hit.value : "";
 }
 
 function options(table, selected) {
@@ -145,6 +151,24 @@ export function renderPersonEdit(person, allTags = []) {
     <input id="p-tags" type="text" value="${esc(tags.join("、"))}" placeholder="同期、コラボ済">
     ${tagPicker(allTags, tags)}
   </div>
+</div>
+
+<div class="sect">リンク</div>
+<div class="card">
+  <div class="meta" style="margin-bottom:4px">
+    入れておくと、カードから直接ひらけます。@から始まる書き方でもURLでもかまいません。
+  </div>
+  ${Object.entries(PLATFORMS)
+    .map(
+      ([key, spec]) => `
+  <div class="fldwrap">
+    <label class="fld">${esc(spec.label)}</label>
+    <input id="h-${esc(key)}" type="text" inputmode="url" autocapitalize="off"
+           spellcheck="false" value="${esc(handleValue(p, key))}"
+           placeholder="${esc(spec.placeholder)}">
+  </div>`
+    )
+    .join("")}
 </div>
 
 <div class="sect">呼び方・気配り</div>
@@ -282,6 +306,11 @@ export function collectPersonForm() {
       kana: val("p-kana"),
       kind: val("p-kind") || "vtuber",
       tags: splitList(val("p-tags")),
+      // 入力された生の文字列を持ち、URL への変換は表示のたびに行う
+      // （危ない書き方が保存されていても、リンクとしては出ない）
+      handles: Object.keys(PLATFORMS)
+        .map((key) => ({ platform: key, value: val(`h-${key}`) }))
+        .filter((h) => h.value),
       care: {
         // 空なら表示名をそのまま呼び方として使う
         callName: val("c-callname") || name,

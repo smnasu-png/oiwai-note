@@ -55,17 +55,22 @@ function line(item) {
 
 function monthCard(month, isFirst) {
   const heading = `${month.year}年${month.month}月`;
-  const body = month.count
-    ? month.items.map(line).join("")
-    : `<div class="calempty">この月は誰もいません</div>`;
-
-  return `
-<div class="card calmonth${isFirst ? " current" : ""}" style="padding:0">
+  const head = `
   <div class="calhead">
     <span>${esc(heading)}${when(isFirst, `<span class="chip solid" style="margin-left:8px">今月</span>`)}</span>
-    <span class="calcount">${month.count ? `${month.count}人` : ""}</span>
-  </div>
-  ${body}
+    <span class="calcount">${month.count ? `${month.count}人` : "なし"}</span>
+  </div>`;
+
+  // 誰もいない月は1行に畳む。12か月ぶん同じ高さで並べると、
+  // 中身のある月を探すのにひたすらスクロールすることになる。
+  if (!month.count) {
+    return `<div class="card calmonth empty-month">${head}</div>`;
+  }
+
+  return `
+<div class="card calmonth${isFirst ? " current" : ""}">
+  ${head}
+  ${month.items.map(line).join("")}
 </div>`;
 }
 

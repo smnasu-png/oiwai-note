@@ -22,6 +22,12 @@ SHIPPED = sorted(
 # SVG の名前空間 URL は識別子であって取得先ではない（ブラウザは絶対に取りに行かない）
 ALLOWED_URLS = {"http://www.w3.org/2000/svg"}
 
+# 利用者がタップして飛ぶ「行き先」。アプリがデータを取りに行く先ではないので別扱い。
+# 押すまで何も起きず、押した時点で相手のプロフィールを開くだけ。
+# ただし組み立て場所を1か所に固定して、view や css に URL が散らないようにする。
+LINK_ORIGINS = {"https://x.com/", "https://www.youtube.com/@"}
+LINK_ORIGINS_FILE = "model.js"
+
 SENDERS = ["XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts"]
 
 
@@ -50,13 +56,55 @@ def test_only_the_service_worker_may_call_fetch():
 
 
 def test_no_external_urls_in_shipped_files():
-    """CDN・Google Fonts・解析タグの混入を止める。フォントはシステムフォントで賄う。"""
+    """CDN・Google Fonts・解析タグの混入を止める。フォントはシステムフォントで賄う。
+
+    SNS リンクの行き先だけは例外だが、それも model.js の中だけに限る。
+    """
     found = {}
     for path, src in _sources():
-        urls = {u for u in re.findall(r"https?://[^\s\"'()]+", src) if u not in ALLOWED_URLS}
+        urls = set(re.findall(r"https?://[A-Za-z0-9][A-Za-z0-9.-]*[^\s\"'()]*", src)) - ALLOWED_URLS
+        if path.name == LINK_ORIGINS_FILE:
+            urls -= LINK_ORIGINS
         if urls:
             found[path.name] = sorted(urls)
     assert not found, f"外部URLが混入している: {found}"
+
+
+def test_link_destinations_live_in_one_place_only():
+    """行き先の URL を view や css に直書きさせない。増えたら model.js に足す。"""
+    strays = {}
+    for path, src in _sources():
+        if path.name == LINK_ORIGINS_FILE:
+            continue
+        hits = [origin for origin in LINK_ORIGINS if origin in src]
+        if hits:
+            strays[path.name] = hits
+    assert not strays, f"リンクの行き先が {LINK_ORIGINS_FILE} の外にある: {strays}"
+
+
+def test_links_are_built_through_the_checked_helper():
+    """href に生の入力を差し込まないこと。
+
+    利用者が入れた文字列がそのまま href になると、javascript: を貼るだけで
+    自分のアプリを乗っ取れてしまう。組み立ては handleUrl を必ず通す。
+    """
+    model = (ROOT / "js" / "model.js").read_text(encoding="utf-8")
+    assert "export function handleUrl" in model, "handleUrl が無い"
+
+    # 利用者が入れた文字列は handles にしか入らない。それが href に流れる箇所だけを見る。
+    # タブバーのような内部リンク（#/home）は対象外。
+    risky = re.compile(r"""href="\$\{[^}]*\b(handle|handles|value|url)\b""", re.I)
+
+    for path, src in _sources(exclude_sw=True):
+        if path.suffix != ".js" or path.name == LINK_ORIGINS_FILE:
+            continue
+        for number, line in enumerate(src.splitlines(), 1):
+            if not risky.search(line):
+                continue
+            assert "handleUrl" in src, (
+                f"{path.name}:{number} が入力値を href に入れているのに "
+                f"handleUrl を通していない: {line.strip()[:80]}"
+            )
 
 
 def test_no_external_script_or_stylesheet_tags():

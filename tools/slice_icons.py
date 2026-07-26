@@ -56,11 +56,19 @@ def to_alpha(cell: Image.Image) -> Image.Image:
     return out
 
 
-def square_crop(img: Image.Image) -> Image.Image:
+def ink_amount(img: Image.Image) -> float:
+    """塗られている量。不透明度の合計を 255 で割った「実質ピクセル数」。"""
+    return sum(img.getchannel("A").getdata()) / 255.0
+
+
+def square_crop(img: Image.Image) -> tuple[Image.Image, float]:
     """絵柄の外接矩形まで詰めてから、余白付きの正方形に整える。
 
     生成物はセル内で微妙に中心がずれる。ここで揃えておかないと、
     タブに並べたときに1つだけ上にずれて見える。
+
+    正方形にすると、横長で背の低い絵柄（ケーキ・旗）は上下に余白ができて
+    小さく見える。あとで塗り面積をそろえるため、面積も一緒に返す。
     """
     box = img.getbbox()
     if box:
@@ -69,7 +77,7 @@ def square_crop(img: Image.Image) -> Image.Image:
     side = round(max(img.size) * (1 + MARGIN * 2))
     canvas = Image.new("RGBA", (side, side), (255, 255, 255, 0))
     canvas.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
-    return canvas
+    return canvas, ink_amount(img) / (side * side)
 
 
 def main() -> int:
@@ -83,19 +91,43 @@ def main() -> int:
     cw, ch = sheet.width / COLS, sheet.height / ROWS
     print(f"sheet={sheet.size} cell={cw:.0f}x{ch:.0f}")
 
-    total = 0
+    squares = {}
     for index, name in enumerate(NAMES):
         col, row = index % COLS, index // COLS
         cell = sheet.crop(
             (round(col * cw), round(row * ch), round((col + 1) * cw), round((row + 1) * ch))
         )
-        icon = square_crop(to_alpha(cell)).resize((SIZE, SIZE), Image.LANCZOS)
-        path = OUT / f"{name}.png"
-        icon.save(path, optimize=True)
-        print(f"  {name}.png {path.stat().st_size // 1024}KB")
-        total += 1
+        squares[name] = square_crop(to_alpha(cell))
 
-    print(f"done: {total} icons -> {OUT}")
+    # 塗り面積をそろえる。
+    # 外接矩形の長辺でそろえると、横長で背の低いケーキや旗は上下に余白が残り、
+    # 同じ 20px 枠でも三角の警告マークより明らかに小さく見えてしまう。
+    # 「どれくらい塗られているか」を基準にすると、見た目の重さがそろう。
+    target = sorted(cover for _, cover in squares.values())[len(squares) // 2]
+    print(f"塗り面積の目標: {target:.3f}（中央値にそろえる）")
+
+    for name, (icon, cover) in squares.items():
+        # 面積比の平方根が長さの比。拡大しすぎて枠から出ないよう上限を置く。
+        scale = min((target / cover) ** 0.5, 1.45) if cover > 0 else 1.0
+        inner = max(round(SIZE * min(scale, 1.0)), 1)
+        placed = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 0))
+
+        if scale <= 1.0:
+            # 元が大きすぎる絵柄は縮めて中央に置く
+            placed.paste(icon.resize((inner, inner), Image.LANCZOS), ((SIZE - inner) // 2,) * 2)
+        else:
+            # 小さく見える絵柄は拡大してから枠ぶんだけ切り出す
+            big = round(SIZE * scale)
+            offset = (big - SIZE) // 2
+            placed = icon.resize((big, big), Image.LANCZOS).crop(
+                (offset, offset, offset + SIZE, offset + SIZE)
+            )
+
+        path = OUT / f"{name}.png"
+        placed.save(path, optimize=True)
+        print(f"  {name}.png 塗り{cover:.3f} 倍率{scale:.2f} {path.stat().st_size // 1024}KB")
+
+    print(f"done: {len(squares)} icons -> {OUT}")
     return 0
 
 
