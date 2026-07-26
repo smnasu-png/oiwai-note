@@ -30,6 +30,10 @@ SIZE = 128          # 書き出しサイズ。タブは 27px 表示なので 4 �
 # 切り抜き後に足す余白。ここを厚くすると、表示枠は同じでも絵柄だけ小さく見える。
 # 最初 0.10 にしていたら、12px のチップ内で絵柄が実質 10px になって小さすぎた。
 MARGIN = 0.02
+# 中央値の絵柄が枠のどれだけを占めるようにするか。低いと「全部そろって小さい」になる。
+FILL_TARGET = 0.94
+# はみ出して端が欠けないための上限。
+FILL_LIMIT = 1.0
 
 # シート上の並び順（左上から右へ）
 NAMES = [
@@ -99,33 +103,57 @@ def main() -> int:
         )
         squares[name] = square_crop(to_alpha(cell))
 
-    # 塗り面積をそろえる。
+    # 1. 塗り面積をそろえる。
     # 外接矩形の長辺でそろえると、横長で背の低いケーキや旗は上下に余白が残り、
-    # 同じ 20px 枠でも三角の警告マークより明らかに小さく見えてしまう。
+    # 同じ枠でも三角の警告マークより明らかに小さく見えてしまう。
     # 「どれくらい塗られているか」を基準にすると、見た目の重さがそろう。
+    #
+    # ただし **縮める方向には使わない**。塗りの濃い家や人が縮められてしまい、
+    # 「タブのアイコンが小さすぎる」がいつまでも直らなかった。
+    # 薄い絵柄を持ち上げるためだけに使い、濃い絵柄は等倍で据え置く。
     target = sorted(cover for _, cover in squares.values())[len(squares) // 2]
-    print(f"塗り面積の目標: {target:.3f}（中央値にそろえる）")
+    scales = {
+        name: max((target / cover) ** 0.5 if cover > 0 else 1.0, 1.0)
+        for name, (_, cover) in squares.items()
+    }
+
+    # 2. 全体を持ち上げる。
+    # 1 だけだと「互いに揃う」が「全部そろって小さい」になりうる。実際、
+    # タブの家と人が 0.90 倍に縮み、枠を 30px にしても絵柄は 27px のままで
+    # 「小さすぎる」が直らなかった。中央値の絵柄が枠をほぼ埋める倍率まで底上げする。
+    def fill_at(name, scale):
+        """その倍率で、絵柄が枠の何割を占めるか。"""
+        icon = squares[name][0]
+        box = icon.getbbox()
+        if not box:
+            return 1.0
+        extent = max(box[2] - box[0], box[3] - box[1])
+        return extent / icon.width * scale
+
+    fills = sorted(fill_at(n, scales[n]) for n in squares)
+    boost = FILL_TARGET / fills[len(fills) // 2]
+    print(f"塗り面積の目標 {target:.3f} / 全体の底上げ {boost:.2f}倍")
 
     for name, (icon, cover) in squares.items():
-        # 面積比の平方根が長さの比。拡大しすぎて枠から出ないよう上限を置く。
-        scale = min((target / cover) ** 0.5, 1.45) if cover > 0 else 1.0
-        inner = max(round(SIZE * min(scale, 1.0)), 1)
-        placed = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 0))
+        # はみ出して端が欠けないよう、枠に収まる上限で止める
+        limit = FILL_LIMIT / max(fill_at(name, 1.0), 1e-6)
+        scale = min(scales[name] * boost, limit)
 
-        if scale <= 1.0:
-            # 元が大きすぎる絵柄は縮めて中央に置く
-            placed.paste(icon.resize((inner, inner), Image.LANCZOS), ((SIZE - inner) // 2,) * 2)
+        big = max(round(SIZE * scale), 1)
+        resized = icon.resize((big, big), Image.LANCZOS)
+        placed = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 0))
+        offset = (SIZE - big) // 2
+        if big <= SIZE:
+            placed.paste(resized, (offset, offset))
         else:
-            # 小さく見える絵柄は拡大してから枠ぶんだけ切り出す
-            big = round(SIZE * scale)
-            offset = (big - SIZE) // 2
-            placed = icon.resize((big, big), Image.LANCZOS).crop(
-                (offset, offset, offset + SIZE, offset + SIZE)
-            )
+            placed = resized.crop((-offset, -offset, -offset + SIZE, -offset + SIZE))
 
         path = OUT / f"{name}.png"
         placed.save(path, optimize=True)
-        print(f"  {name}.png 塗り{cover:.3f} 倍率{scale:.2f} {path.stat().st_size // 1024}KB")
+        print(
+            f"  {name}.png 塗り{cover:.3f} 倍率{scale:.2f} "
+            f"枠占有{fill_at(name, scale) * 100:.0f}% {path.stat().st_size // 1024}KB"
+        )
 
     print(f"done: {len(squares)} icons -> {OUT}")
     return 0

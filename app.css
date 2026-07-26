@@ -194,7 +194,8 @@ body {
 .i-gift { -webkit-mask-image: url("icons/ui/gift.png"); mask-image: url("icons/ui/gift.png"); }
 
 .chip .i { width: 19px; height: 19px; }
-.tabbar a .i { width: 30px; height: 30px; }
+/* タブは絵柄で押す場所。文字はあくまで補助なので、アイコンが主役になる比率にする */
+.tabbar a .i { width: 40px; height: 40px; }
 .topbar .brand .i { width: 26px; height: 26px; }
 .calmeta .i { width: 19px; height: 19px; }
 
@@ -465,16 +466,17 @@ label.fld {
 .tabbar a {
   flex: 1;
   text-decoration: none;
-  color: var(--ink-3);
+  /* 薄いグレーだと色が抜けたぶん実際より小さく見える。選んでいない側も濃くする */
+  color: var(--ink-2);
   text-align: center;
-  padding: 6px 2px;
+  padding: 6px 2px 4px;
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 .tabbar a.on { color: var(--accent); }
 
