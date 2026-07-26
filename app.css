@@ -343,6 +343,9 @@ button.wide { width: 100%; }
   align-items: center;
   gap: 11px;
   padding: 11px 14px;
+  /* カレンダーの行と高さを揃える。片方だけ3px高いと、画面を移った時に
+     文字の大きさが変わったように見える */
+  min-height: 68px;
   border-bottom: 1px solid var(--line);
   text-decoration: none;
   color: var(--ink);
@@ -380,6 +383,7 @@ button.wide { width: 100%; }
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
+  min-height: 68px;
   border-bottom: 1px solid var(--line);
   text-decoration: none;
   color: var(--ink);

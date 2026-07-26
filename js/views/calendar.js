@@ -18,6 +18,21 @@ function weekday(year, month, day) {
   return WEEKDAYS[new Date(year, month - 1, day).getDay()];
 }
 
+/**
+ * 右端に出す状態。
+ *
+ * 日付は左に大きく出しているので、ここでは日付を繰り返さない。
+ * 名簿の一覧と同じ言い回しに揃えて、画面をまたいでも読み方が変わらないようにする。
+ */
+function stateText(item) {
+  if (item.celebrated) return "祝った";
+  if (item.passed) return "過ぎた";
+  const n = item.occ.daysUntil;
+  if (n === 0) return "今日";
+  if (n === 1) return "明日";
+  return `あと${n}日`;
+}
+
 function line(item) {
   const type = ANNIV_TYPES[item.anniv.type] || ANNIV_TYPES.custom;
   const label =
@@ -41,15 +56,7 @@ function line(item) {
       `・${esc(item.nth)}${type.count === "age" ? "歳" : "周年"}`
     )}</span>
   </span>
-  <span class="calstate">${
-    item.celebrated
-      ? "祝った"
-      : item.occ.daysUntil === 0
-        ? "今日"
-        : item.passed
-          ? "過ぎた"
-          : esc(item.label)
-  }</span>
+  <span class="calstate">${esc(stateText(item))}</span>
 </a>`;
 }
 

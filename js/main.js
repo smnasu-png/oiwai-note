@@ -55,7 +55,7 @@ export function save() {
 
 const TABS = [
   ["home", "#/home", "home", "ホーム"],
-  ["people", "#/people", "people", "みんな"],
+  ["people", "#/people", "people", "名簿"],
   ["calendar", "#/calendar", "calendar", "カレンダー"],
   ["settings", "#/settings", "settings", "設定"],
 ];
