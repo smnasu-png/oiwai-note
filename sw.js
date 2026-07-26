@@ -7,7 +7,7 @@
  */
 
 /* リリースのたびに手で上げる。activate で古いキャッシュを全部消す。 */
-const CACHE = "oiwai-v3";
+const CACHE = "oiwai-v4";
 
 /* ここに並べたファイルは全部実在していないと addAll() ごと失敗し、
    Service Worker が入らずオフラインで白画面になる。

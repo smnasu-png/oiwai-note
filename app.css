@@ -126,12 +126,14 @@ body {
  * 別の色に使い回せるし、配色を変えても勝手に追随する。
  * 絵文字をやめた理由は、OS ごとに見た目が変わって統一感が出ないため。
  */
+/* 大きさは文字サイズから継承させず、場所ごとに px で決める。
+ * em にすると、12px のチップ内でアイコンまで 12px になって読めなくなる。 */
 .i {
   display: inline-block;
-  width: 1em;
-  height: 1em;
+  width: 18px;
+  height: 18px;
   background-color: currentColor;
-  vertical-align: -0.14em;
+  vertical-align: -0.24em;
   flex: none;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
@@ -153,12 +155,23 @@ body {
 .i-warn { -webkit-mask-image: url("icons/ui/warn.png"); mask-image: url("icons/ui/warn.png"); }
 .i-gift { -webkit-mask-image: url("icons/ui/gift.png"); mask-image: url("icons/ui/gift.png"); }
 
+/* 場所ごとの大きさ */
+.chip .i { width: 17px; height: 17px; margin-right: 1px; }
+.meta .i { width: 18px; height: 18px; }
+.calmeta .i { width: 18px; height: 18px; }
+.tabbar a .i { width: 27px; height: 27px; }
+.topbar .brand .i { width: 26px; height: 26px; }
+
 /* チップ */
 .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .chip {
-  font-size: 12px;
+  /* アイコンを内側に置くので、行の高さではなく flex で縦中央に揃える */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   /* color-mix 非対応ブラウザ向けの素の色を先に置く（Safari 16.1 以下） */
   background: #fbe6ed;
@@ -307,10 +320,10 @@ button.wide { width: 100%; }
 .calmeta {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
+  gap: 6px;
+  font-size: 13px;
   color: var(--muted);
-  margin-top: 1px;
+  margin-top: 2px;
 }
 .calstate { font-size: 12px; font-weight: 700; color: var(--accent); flex: none; }
 .calrow.passed .calstate, .calrow.done .calstate { color: var(--muted2); }
