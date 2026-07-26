@@ -1,75 +1,64 @@
-/* おいわいノート
+/* おいわいノート — 夜空の手帳
  *
- * 落ち着いた手帳。お祝いの道具だが、使う瞬間は「誰を祝うんだっけ」と
- * 静かに確かめる場面なので、画面ではしゃがない。
+ * 常に夜。使う人の活動時間が22時〜26時に寄っていること、そして
+ * 「誰を祝うんだっけ」と静かに確かめる場面であることから、深夜の空を地にする。
  *
- * 配色の要点: 地を無彩色寄りの白にして、薔薇色は「意味のあるところ」だけに使う。
- * 全部をピンクにすると、アクセントが何も引き立てなくなる。
+ * 豪華さは背景の絵で出し、UIの仕掛けでは出さない。データに連動して光る、
+ * のような演出は入れない（「次は誰か」を読み取る速さを損なうため）。
  *
  * 外部フォント・外部CSSは読まない（どこにも通信しない原則）。
  */
 
 :root {
-  color-scheme: light dark;
+  /* 常に夜。明るいテーマは作らない（どちらでも成立する無難な配色に落ちるため）。 */
+  color-scheme: dark;
 
-  --paper: #fcfaf8;      /* 純グレーではなく、わずかに暖色へ寄せた地 */
-  --card: #ffffff;
-  --sunken: #f6f1f0;
+  --void: #0e1222;       /* 空の画像が出ないときの地 */
+  --card: #171c31;       /* 空の上に浮く板。半透明にはしない */
+  --sunken: #1e2440;
 
-  --ink: #2a1f23;        /* 黒ではなく、赤紫寄りの黒 */
-  --ink-2: #6e5f65;
-  --ink-3: #9c8d93;
+  --ink: #edeff7;
+  --ink-2: #a5aec9;
+  --ink-3: #6f7899;
 
-  --line: #ece4e5;
-  --line-2: #ddd0d3;
+  --line: #2a3252;
+  --line-2: #3a446b;
 
-  --accent: #b81e52;     /* お菓子の色ではなく、インクの色 */
-  --accent-bg: #fbedf2;
-  --accent-line: #f0cfda;
-  --on-accent: #ffffff;
+  --accent: #ffa8c5;     /* 夜空では彩度より明度が効く。淡い薔薇 */
+  --accent-bg: #33203a;
+  --accent-line: #55374f;
+  --on-accent: #24122a;
 
-  --gold: #8a6516;       /* 周年・年齢。ピンク一色を避けるための第二色 */
-  --gold-bg: #fbf2e2;
-  --gold-line: #eddcbd;
+  --gold: #f5ce7e;       /* 周年・年齢。星の金。ピンク一色を避ける第二色 */
+  --gold-bg: #2f2a1f;
+  --gold-line: #4d442c;
 
-  --warn: #a62b22;
-  --warn-bg: #fceeed;
-  --warn-line: #f2ccc9;
+  --warn: #ff9e8f;
+  --warn-bg: #37222a;
+  --warn-line: #5b3540;
 
   --radius: 14px;
   --radius-sm: 10px;
-  --shadow: 0 1px 2px rgba(42, 31, 35, 0.05), 0 4px 14px rgba(42, 31, 35, 0.045);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 20px rgba(0, 0, 0, 0.4);
 }
 
-/* 対象の活動時間が深夜に寄っているので、暗い画面は装飾ではなく実用。 */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #161114;
-    --card: #201a1e;
-    --sunken: #2a2226;
-
-    --ink: #f3eaed;
-    --ink-2: #bcaab1;
-    --ink-3: #8b7a81;
-
-    --line: #322830;
-    --line-2: #45383f;
-
-    --accent: #ff8fb3;
-    --accent-bg: #3a2029;
-    --accent-line: #573039;
-    --on-accent: #2a1017;
-
-    --gold: #e3b667;
-    --gold-bg: #362b1a;
-    --gold-line: #4d3d22;
-
-    --warn: #ff9a90;
-    --warn-bg: #3a2220;
-    --warn-line: #55302c;
-
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
-  }
+/* 全画面の地になる夜空。
+ *
+ * background-attachment: fixed は iOS Safari で効かないので使わない。
+ * 固定配置の要素を1枚敷いて、その上を中身が流れる形にする。 */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--void) url("icons/sky.jpg") center / cover no-repeat;
+}
+/* 星雲の明るい帯にセクション見出しが乗ると読めなくなる。
+ * 絵を作り直すのではなく膜で落とす（あとから濃さを調整できるようにするため）。 */
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 18, 34, 0.55);
 }
 
 * {
@@ -80,7 +69,7 @@
 body {
   margin: 0;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--void);
   min-height: 100vh;
   padding-bottom: 92px;
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
@@ -92,14 +81,16 @@ body {
 
 .wrap { max-width: 620px; margin: 0 auto; padding: 0 14px; }
 
-/* ヘッダー */
+/* ヘッダー。星雲の帯を敷き、その上に暗い膜を重ねて題字を読めるようにする */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--card);
+  background:
+    linear-gradient(rgba(14, 18, 34, 0.62), rgba(14, 18, 34, 0.82)),
+    var(--card) url("icons/skyband.jpg") center / cover no-repeat;
   border-bottom: 1px solid var(--line);
-  padding: 12px 16px 11px;
+  padding: 13px 16px 12px;
 }
 .topbar .brand {
   display: flex;
@@ -129,13 +120,16 @@ body {
 }
 .hint.warn b { color: var(--warn); }
 
-/* 節見出し。太字を重ねず、字間と色で段差をつける */
+/* 節見出し。太字を重ねず、字間と色で段差をつける。
+ * カードの外＝空の上に直接乗る唯一の文字なので、影を入れて
+ * 明るい星雲の上でも必ず読めるようにする。 */
 .sect {
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink-3);
+  color: var(--ink-2);
   letter-spacing: 0.09em;
   margin: 22px 4px 8px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.7);
 }
 
 /* カード */
@@ -196,7 +190,7 @@ body {
 .chip .i { width: 19px; height: 19px; }
 /* タブは絵柄で押す場所。文字はあくまで補助なので、アイコンが主役になる比率にする */
 .tabbar a .i { width: 40px; height: 40px; }
-.topbar .brand .i { width: 26px; height: 26px; }
+.topbar .brand .i { width: 34px; height: 34px; }
 .calmeta .i { width: 19px; height: 19px; }
 
 /* チップ */

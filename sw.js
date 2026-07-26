@@ -7,7 +7,7 @@
  */
 
 /* リリースのたびに手で上げる。activate で古いキャッシュを全部消す。 */
-const CACHE = "oiwai-v6";
+const CACHE = "oiwai-v7";
 
 /* ここに並べたファイルは全部実在していないと addAll() ごと失敗し、
    Service Worker が入らずオフラインで白画面になる。
@@ -45,7 +45,9 @@ const PRECACHE = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon-180.png",
-  "./icons/empty.png",
+  "./icons/empty.jpg",
+  "./icons/sky.jpg",
+  "./icons/skyband.jpg",
 ];
 
 self.addEventListener("install", (event) => {

@@ -44,6 +44,46 @@ STYLE = (
 )
 
 GROUPS: dict[str, dict] = {
+    # 全画面の地になる夜空。
+    # 上下を意図的に暗く落として、文字が乗る場所を作らせる。ここを指定しないと
+    # 画面の真ん中に明るい星雲が来て、カードの外に置く見出しが読めなくなる。
+    "sky": {
+        "aspect": "9:16",
+        "prompt": (
+            "A calm deep night sky, vertical composition, looking straight up. "
+            "Very dark navy blue, almost black, at the top edge and at the bottom edge. "
+            "Across the middle band only, a faint soft nebula in dusty rose and pale indigo, "
+            "with scattered tiny stars. Extremely subtle and low contrast throughout, "
+            "nothing bright, nothing sharp, like a photograph that is deliberately underexposed. "
+            "Smooth gradients, fine grain. "
+            "No moon, no planets, no constellations lines, no horizon, no landscape, "
+            "no clouds, no people, no text, no letters, no watermark, no signature"
+        ),
+    },
+    # ヘッダー帯。横に流れる星雲。中央より両端を暗くして、題字が乗るようにする。
+    "skyband": {
+        "aspect": "16:9",
+        "prompt": (
+            "A horizontal band of deep night sky. Very dark navy, almost black, "
+            "at the left edge and the right edge. A faint drift of pale nebula "
+            "in dusty rose and indigo through the centre, with a few tiny stars. "
+            "Very low contrast, muted, nothing bright, smooth gradient, fine grain. "
+            "No moon, no planets, no horizon, no landscape, no people, "
+            "no text, no letters, no watermark, no signature"
+        ),
+    },
+    # 空状態のイラスト。今のクリーム色のノートは夜空に合わないので作り直す。
+    "night_empty": {
+        "aspect": "1:1",
+        "prompt": (
+            "A closed notebook lying on a dark surface under a night sky, seen from above, "
+            "with a faint milky way band and small stars behind it. "
+            "Deep navy and indigo, the notebook a muted dusty rose with a thin gold edge. "
+            "Calm, quiet, lots of empty space, very low contrast, muted colours, "
+            "flat illustration, soft shapes. "
+            "No people, no text, no letters, no watermark, no signature"
+        ),
+    },
     # UI アイコン一式。
     # 1個ずつ別々に生成すると絵柄が揃わないので、1枚のシートにまとめて描かせてから切る。
     "uiset": {
