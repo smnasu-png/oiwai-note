@@ -168,6 +168,47 @@ function backupBanner(doc, today) {
 </div>`;
 }
 
+/**
+ * 使い方。
+ *
+ * 毎日開く画面なので常設にはしない。閉じたら記録して二度と出さず、
+ * 設定から呼び戻せるようにする。
+ * 書くのは「知らないと損をすること」だけに絞る。読まれない説明は無いのと同じ。
+ */
+function guide(doc, installed) {
+  if (doc.settings.guideDismissed) return "";
+
+  const items = [
+    ["birthday", "<b>年（西暦）は入れなくて大丈夫です。</b>年齢や生年が非公開の方は空のままにしてください。入れた場合だけ「24歳」「3周年」が出ます。"],
+    ["calendar", "お祝いの<b>7日前から「もうすぐ」に出ます。</b>絵を描いたり録ったりする時間が取れるように、早めに出しています。"],
+    ["warn", "<b>「触れない話題」に入れたことは、カードに赤で出ます。</b>前世や年齢など、うっかり触れたくないことを入れておいてください。"],
+    ["gift", "<b>データはこの端末の中だけにあります。</b>どこにも送っていないぶん、ブラウザのデータを消すと消えます。ときどき設定から書き出してください。"],
+  ];
+
+  return `
+<div class="card guide">
+  <div class="headline" style="margin-bottom:10px">
+    <div class="who"><div class="title">はじめに</div></div>
+    <button class="tiny soft" data-act="dismiss-guide">閉じる</button>
+  </div>
+  ${items
+    .map(
+      ([icon, text]) =>
+        `<div class="guide-row"><i class="i i-${icon}"></i><span>${text}</span></div>`
+    )
+    .join("")}
+  ${when(
+    !installed,
+    `<div class="guide-row">
+       <i class="i i-home"></i>
+       <span><b>ホーム画面に追加すると、アプリとして全画面で使えます。</b>
+       iPhoneはSafariの共有ボタンから「ホーム画面に追加」。
+       先に追加してから登録を始めてください（あとからだと移し替えが要ります）。</span>
+     </div>`
+  )}
+</div>`;
+}
+
 function emptyState() {
   return `
 <div class="empty">
@@ -183,15 +224,16 @@ function emptyState() {
  * @param {{y:number,m:number,d:number}} today
  * @param {string|null} loadError
  * @param {string|null} rescued
+ * @param {boolean} installed ホーム画面から起動しているか
  */
-export function renderHome(doc, today, loadError, rescued) {
+export function renderHome(doc, today, loadError, rescued, installed) {
   const warn = loadError
     ? `<div class="hint warn"><b>保存されていたデータを読めませんでした。</b><br>${esc(loadError)}` +
       when(rescued, `<br>元の中身は消さずに残してあります。`) +
       `</div>`
     : "";
 
-  if (!doc.people.length) return warn + emptyState();
+  if (!doc.people.length) return warn + guide(doc, installed) + emptyState();
 
   const items = buildOccurrences(doc.people, today, doc.settings);
   const body = SECTIONS.map(([key, heading]) => {
@@ -202,6 +244,7 @@ export function renderHome(doc, today, loadError, rescued) {
 
   return (
     warn +
+    guide(doc, installed) +
     backupBanner(doc, today) +
     body +
     `<div class="row" style="margin:20px 0 8px">

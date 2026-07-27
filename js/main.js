@@ -98,7 +98,7 @@ function render() {
   } else if (route.name === "settings") {
     html = renderSettings(state.doc);
   } else {
-    html = renderHome(state.doc, today(), state.loadError, state.rescued);
+    html = renderHome(state.doc, today(), state.loadError, state.rescued, isInstalled());
   }
 
   view.innerHTML = html;
@@ -111,6 +111,14 @@ function render() {
   hydrateAvatars(view);
 
   window.scrollTo(0, 0);
+}
+
+/** ホーム画面のアイコンから起動しているか。使い方の書き分けに使う。 */
+function isInstalled() {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true
+  );
 }
 
 /** 既に使われているタグを、よく使う順に並べて返す。 */
@@ -230,6 +238,18 @@ const ACTIONS = {
   "remove-link": (el) => {
     const row = el.closest(".link-row");
     if (row) row.remove();
+  },
+
+  "dismiss-guide": () => {
+    state.doc.settings.guideDismissed = true;
+    save();
+    render();
+  },
+
+  "show-guide": () => {
+    state.doc.settings.guideDismissed = false;
+    save();
+    location.hash = "#/home";
   },
 
   "toggle-tag": (el) => {

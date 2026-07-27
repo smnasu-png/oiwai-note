@@ -72,6 +72,7 @@ export function renderSettings(doc) {
   </div>
   <div class="row">
     <button class="soft" data-act="refresh-app">アプリを最新にする</button>
+    <button class="soft" data-act="show-guide">使い方をもう一度見る</button>
   </div>
 </div>
 

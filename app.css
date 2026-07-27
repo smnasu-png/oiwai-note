@@ -147,6 +147,22 @@ body {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.7);
 }
 
+/* 使い方。閉じられる案内なので、通常のカードより一段沈めて主張を抑える */
+.guide { background: var(--sunken); border-color: var(--line-2); }
+.guide-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.guide-row:first-of-type { border-top: none; padding-top: 0; }
+.guide-row .i { margin-top: 2px; color: var(--accent); }
+.guide-row b { color: var(--ink); font-weight: 700; }
+
 /* カード */
 .card {
   background: var(--card);
