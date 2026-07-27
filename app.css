@@ -122,13 +122,12 @@ body {
   gap: 11px;
 }
 .brandtext { min-width: 0; }
-.brandname {
-  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  line-height: 1.25;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+/* 題字。生成AIは日本語の文字を壊すので、本物のフォントで組んだものを
+ * tools/make_logo.py が画像に書き出している。文字ごとの色替えと光も焼き込み済み。 */
+.brandlogo {
+  height: 26px;
+  width: auto;
+  display: block;
 }
 .topbar .sub {
   font-size: 12.5px;
@@ -411,6 +410,15 @@ button.wide { width: 100%; }
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.75);
 }
 .empty img { width: 200px; max-width: 60%; height: auto; border-radius: var(--radius); }
+.empty .ornament {
+  width: 230px;
+  max-width: 68%;
+  height: auto;
+  display: block;
+  margin: 14px auto 2px;
+  border-radius: 0;
+  opacity: 0.85;
+}
 .empty .lead { margin-top: 14px; font-size: 16px; color: var(--ink); font-weight: 700; }
 .empty .row { justify-content: center; margin-top: 16px; }
 

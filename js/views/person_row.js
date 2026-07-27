@@ -27,6 +27,7 @@ export function emptyState() {
   return `
 <div class="empty">
   <img src="./icons/empty.png" alt="">
+  <img class="ornament" src="./icons/ornament.png" alt="">
   <div class="lead">まだ誰も登録されていません</div>
   <div>お友達やリスナーさんの誕生日を入れておくと、近い順に並びます。</div>
   <div class="row"><a class="btn primary" href="#/person/new">最初のひとりを追加</a></div>

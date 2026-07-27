@@ -21,7 +21,6 @@ CSS = ROOT / "app.css"
 # 明朝が効いている場所に出る文言。
 # ここは手で維持する。数字は 0-9 と / だけ使う前提。
 SERIF_TEXTS = [
-    "はぴはぴカレンダー",                       # 題字
     "今日", "もうすぐ", "今月あたり", "このあと",   # ホームの節見出し
     "五十音順", "4人",                      # 名簿の節見出し
     "2026年12月", "今月", "なし", "12人",    # カレンダーの月見出し
@@ -31,7 +30,7 @@ SERIF_TEXTS = [
 ]
 
 # 明朝を当てているセレクタ。ここが増えたら SERIF_TEXTS も見直す。
-SERIF_SELECTORS = [".brandname", ".sect", ".until", ".calhead", ".rowstate"]
+SERIF_SELECTORS = [".sect", ".until", ".calhead", ".rowstate"]
 
 
 @pytest.fixture(scope="module")

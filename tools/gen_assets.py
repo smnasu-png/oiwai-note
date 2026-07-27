@@ -44,6 +44,30 @@ STYLE = (
 )
 
 GROUPS: dict[str, dict] = {
+    # ロゴの試作。日本語の文字は生成が壊れるのが通例なので、実際に確かめる用。
+    "logo": {
+        "aspect": "16:9",
+        "prompt": (
+            "A logo wordmark on a plain dark navy background, reading exactly the "
+            "Japanese hiragana and katakana characters: はぴはぴカレンダー. "
+            "Elegant Japanese serif lettering in pale rose pink with a thin gold accent, "
+            "centered, clean, high contrast, correct and legible Japanese characters, "
+            "no other text, no watermark, no signature"
+        ),
+    },
+    # 代案の飾り。文字は本物のフォントで組み、この飾りだけを添える。
+    "ornament": {
+        "aspect": "16:9",
+        "prompt": (
+            "A slim horizontal decorative flourish on a plain dark navy background. "
+            "A delicate thin line that tapers at both ends, with a few small "
+            "four pointed sparkle stars and tiny dots scattered along it, "
+            "pale rose pink and warm gold, symmetrical, elegant, minimal, "
+            "occupying only the middle band of the frame with empty space above and below. "
+            "No frame, no border, no box, no people, "
+            "no text, no letters, no numbers, no watermark, no signature"
+        ),
+    },
     # 記念日の種類を増やしたぶんの追加アイコン。
     # 1枚目と絵柄を揃えるため、同じ言い回しで指示する。
     "uiset2": {
