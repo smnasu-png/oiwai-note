@@ -12,6 +12,7 @@
 import { buildOccurrences, daysSinceBackup } from "../anniversary.js";
 import { ANNIV_TYPES, PLATFORMS, handleUrl, activeHoursLabel } from "../model.js";
 import { initialOf } from "../avatars.js";
+import { emptyState } from "./person_row.js";
 import { esc, when } from "../dom.js";
 
 /** 何日ぶん放置したら書き出しを促すか。 */
@@ -206,16 +207,6 @@ function guide(doc, installed) {
        先に追加してから登録を始めてください（あとからだと移し替えが要ります）。</span>
      </div>`
   )}
-</div>`;
-}
-
-function emptyState() {
-  return `
-<div class="empty">
-  <img src="./icons/empty.png" alt="">
-  <div class="lead">まだ誰も登録されていません</div>
-  <div>お友達やリスナーさんの誕生日を入れておくと、近い順に並びます。</div>
-  <div class="row"><a class="btn primary" href="#/person/new">最初のひとりを追加</a></div>
 </div>`;
 }
 

@@ -25,13 +25,13 @@ SERIF_TEXTS = [
     "今日", "もうすぐ", "今月あたり", "このあと",   # ホームの節見出し
     "五十音順", "4人",                      # 名簿の節見出し
     "2026年12月", "今月", "なし", "12人",    # カレンダーの月見出し
-    "今日", "明日", "あと341日", "過ぎた", "祝った",  # 状態表示
-    "12/31", "日", "月", "火", "水", "木", "金", "土",  # 日付と曜日
+    "今日", "明日", "あと341日", "過ぎた", "祝った",  # 行の右端
+    "12/31",                                # ホームのカード右端
     "あさって",                             # 取りこぼしやすい（さ・て）
 ]
 
 # 明朝を当てているセレクタ。ここが増えたら SERIF_TEXTS も見直す。
-SERIF_SELECTORS = [".topbar .brand", ".sect", ".until", ".calday", ".calhead", ".calstate"]
+SERIF_SELECTORS = [".topbar .brand", ".sect", ".until", ".calhead", ".rowstate"]
 
 
 @pytest.fixture(scope="module")
@@ -77,7 +77,7 @@ def test_serif_is_only_used_where_text_is_fixed():
     selectors = {s.strip().rstrip(",") for chunk in applied for s in chunk.split(",")}
     selectors.discard(".serif")
 
-    forbidden = {".title", ".calname", ".body", ".chip", "input", "textarea", ".meta"}
+    forbidden = {".title", ".rowname", ".body", ".chip", "input", "textarea", ".meta", ".rowmeta"}
     leaked = selectors & forbidden
     assert not leaked, f"利用者の入力が入る場所に明朝が当たっている: {leaked}"
 

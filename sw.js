@@ -7,7 +7,7 @@
  */
 
 /* リリースのたびに手で上げる。activate で古いキャッシュを全部消す。 */
-const CACHE = "oiwai-v12";
+const CACHE = "oiwai-v13";
 
 /* ここに並べたファイルは全部実在していないと addAll() ごと失敗し、
    Service Worker が入らずオフラインで白画面になる。
@@ -28,6 +28,7 @@ const PRECACHE = [
   "./js/dom.js",
   "./js/views/home.js",
   "./js/views/people.js",
+  "./js/views/person_row.js",
   "./js/views/calendar.js",
   "./js/views/person_edit.js",
   "./js/views/settings.js",

@@ -226,7 +226,6 @@ body {
 /* タブは絵柄で押す場所。文字はあくまで補助なので、アイコンが主役になる比率にする */
 .tabbar a .i { width: 40px; height: 40px; }
 .topbar .brand .i { width: 34px; height: 34px; }
-.calmeta .i { width: 19px; height: 19px; }
 
 /* チップ */
 .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -350,6 +349,62 @@ button.wide { width: 100%; }
 .empty .lead { margin-top: 14px; font-size: 16px; color: var(--ink); font-weight: 700; }
 .empty .row { justify-content: center; margin-top: 16px; }
 
+/* 名簿とカレンダーで共通の行。
+ * 別々に持っていたら右端に出すものが違ったり高さが 3px ずれたりしたので、
+ * 1組だけにして両方から使う。 */
+.rowlist {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.personrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 14px;
+  min-height: 68px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+}
+.personrow:last-child { border-bottom: none; }
+.personrow:active { background: var(--sunken); }
+.personrow.dim { opacity: 0.45; }
+.personrow.istoday { background: var(--accent-bg); }
+
+.rowbody { flex: 1; min-width: 0; }
+.rowname {
+  display: block;
+  font-weight: 700;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowmeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 1px;
+  min-width: 0;
+}
+/* flex の親には text-overflow が効かないので、切り詰める文字は中の span に入れる */
+.rowmeta .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowmeta .i { width: 19px; height: 19px; }
+.rowstate {
+  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.personrow.dim .rowstate { color: var(--ink-3); }
+
 /* 一覧の行。カードを積むより、行で詰めた方が人数を見渡せる */
 .rowlist {
   background: var(--card);
@@ -398,63 +453,7 @@ button.wide { width: 100%; }
   font-weight: 400;
   padding: 9px 14px;
 }
-.calrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  min-height: 68px;
-  border-bottom: 1px solid var(--line);
-  text-decoration: none;
-  color: var(--ink);
-}
-.calrow:last-child { border-bottom: none; }
-.calrow.passed { opacity: 0.45; }
-.calrow.done { opacity: 0.5; }
-.calrow.istoday { background: var(--accent-bg); }
-.calday {
-  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 32px;
-  flex: none;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.calday b { font-size: 19px; font-weight: 700; }
-.calday small { font-size: 10.5px; color: var(--ink-3); }
-.calbody { flex: 1; min-width: 0; }
-.calname {
-  display: block;
-  font-weight: 700;
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.calmeta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--ink-2);
-  margin-top: 1px;
-  min-width: 0;
-}
 /* flex の親には text-overflow が効かないので、切り詰める文字は中の span に入れる */
-.calmeta .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.calstate {
-  font-family: "OiwaiSerif", "Hiragino Mincho ProN", "Yu Mincho", serif;
-
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--accent);
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-.calrow.passed .calstate, .calrow.done .calstate { color: var(--ink-3); }
 
 /* 入力 */
 input, select, textarea {
