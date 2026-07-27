@@ -163,6 +163,28 @@ body {
 .guide-row .i { margin-top: 2px; color: var(--accent); }
 .guide-row b { color: var(--ink); font-weight: 700; }
 
+/* つくった人。右の余白に立ち絵を置き、名前とリンクは左に寄せる */
+.credit {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  /* 立ち絵は胸から下が直線で切れている絵なので、そのまま置くとカードの外に
+     はみ出して切り口が見える。カードの角丸で切り抜いて、辺に接地させる。 */
+  overflow: hidden;
+}
+.credit-body { flex: 1; min-width: 0; }
+.credit-art {
+  width: 108px;
+  height: auto;
+  flex: none;
+  align-self: flex-end;
+  /* カードの padding のぶん食い込ませ、右下の角に寄せる */
+  margin: 0 -15px -14px 0;
+}
+@media (max-width: 380px) {
+  .credit-art { width: 88px; }
+}
+
 /* ホーム画面への追加手順 */
 .howto { margin: 14px 0; }
 .howto-name {

@@ -130,25 +130,28 @@ export function renderSettings(doc) {
 </div>
 
 <div class="sect">つくった人</div>
-<div class="card">
-  <div class="headline">
-    <span class="avatar blank"><i class="i i-birthday"></i></span>
-    <div class="who">
-      <div class="title">${esc(CREDIT.name)}</div>
-      <div class="meta">${esc(CREDIT.role)}</div>
+<div class="card credit">
+  <div class="credit-body">
+    <div class="headline">
+      <img class="avatar" src="./icons/credit-avatar.png" alt="">
+      <div class="who">
+        <div class="title">${esc(CREDIT.name)}</div>
+        <div class="meta">${esc(CREDIT.role)}</div>
+      </div>
+    </div>
+    <div class="row">
+      ${CREDIT.handles
+        .map((h) => ({ spec: PLATFORMS[h.platform], url: handleUrl(h.platform, h.value) }))
+        .filter((l) => l.spec && l.url)
+        .map(
+          (l) =>
+            `<a class="btn tiny soft" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">` +
+            `${esc(l.spec.label)}</a>`
+        )
+        .join("")}
     </div>
   </div>
-  <div class="row">
-    ${CREDIT.handles
-      .map((h) => ({ spec: PLATFORMS[h.platform], url: handleUrl(h.platform, h.value) }))
-      .filter((l) => l.spec && l.url)
-      .map(
-        (l) =>
-          `<a class="btn tiny soft" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">` +
-          `${esc(l.spec.label)}</a>`
-      )
-      .join("")}
-  </div>
+  <img class="credit-art" src="./icons/credit-art.png" alt="">
 </div>
 
 <div class="sect">危険な操作</div>
