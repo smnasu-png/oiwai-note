@@ -114,4 +114,4 @@ def test_migrate_rejects_malformed_documents(js_model, broken, because):
         js_model("migrate", broken)
     # 「モジュールが無い」でも JsError は飛ぶので、それで素通りしないよう
     # migrate 自身が投げたメッセージであることまで確かめる。
-    assert "おいわいノート" in str(e.value), f"{because} を検出した固有のエラーになっていない"
+    assert "はぴはぴカレンダー" in str(e.value), f"{because} を検出した固有のエラーになっていない"

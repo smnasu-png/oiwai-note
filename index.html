@@ -5,7 +5,7 @@
 <meta name="description" content="お友達のVTuberさん・リスナーさんの誕生日やデビュー日を、この端末の中だけで管理するノート。">
 <!-- blob: は登録アイコンを選んだときの読み込みに要る（端末内で完結し、外には出ない） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>おいわいノート</title>
+<title>はぴはぴカレンダー</title>
 
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./font.css">
@@ -17,13 +17,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="おいわいノート">
+<!-- ホーム画面のラベル。長いと途中で切られるので短縮形にする -->
+<meta name="apple-mobile-web-app-title" content="はぴはぴ">
 
 <div class="sky"></div>
 
 <header class="topbar">
-  <div class="brand"><span class="ic i i-birthday"></span>おいわいノート</div>
-  <div class="sub" id="topsub">読み込み中…</div>
+  <div class="brand">
+    <span class="ic i i-birthday"></span>
+    <div class="brandtext">
+      <div class="brandname">はぴはぴカレンダー</div>
+      <div class="sub" id="topsub">読み込み中…</div>
+    </div>
+  </div>
 </header>
 
 <main class="wrap" id="view"></main>

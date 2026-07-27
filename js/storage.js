@@ -49,7 +49,7 @@ export function parseDoc(text) {
     data = JSON.parse(text);
   } catch {
     throw new Error(
-      "おいわいノートのデータとして読めませんでした。文字が途中で切れていないか確かめてください。"
+      "はぴはぴカレンダーのデータとして読めませんでした。文字が途中で切れていないか確かめてください。"
     );
   }
   return migrate(data);

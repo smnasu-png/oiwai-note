@@ -78,7 +78,7 @@ def test_parse_doc_accepts_a_valid_export(js_storage):
 def test_parse_doc_rejects_bad_input(js_storage, text, because):
     with pytest.raises(JsError) as e:
         js_storage("parseDoc", text)
-    assert "おいわいノート" in str(e.value), f"{because} を固有のメッセージで弾いていない"
+    assert "はぴはぴカレンダー" in str(e.value), f"{because} を固有のメッセージで弾いていない"
 
 
 def test_failed_import_leaves_existing_data_untouched(js_storage):

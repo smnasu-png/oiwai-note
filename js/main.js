@@ -11,6 +11,7 @@
 
 import { loadFrom, saveTo, importInto, parseDoc, KEY, BAK, PRE_IMPORT } from "./storage.js";
 import { mergeDocs } from "./merge.js";
+import { buildOccurrences } from "./anniversary.js";
 import { esc } from "./dom.js";
 import { renderHome } from "./views/home.js";
 import { renderPeople } from "./views/people.js";
@@ -104,8 +105,7 @@ function render() {
   view.innerHTML = html;
   tabbar.innerHTML = renderTabbar(activeTab);
 
-  const n = state.doc.people.length;
-  sub.textContent = n === 0 ? "まだ誰も登録されていません" : `${n}人を登録中`;
+  sub.textContent = topSubtitle();
 
   // 画面の組み立ては同期のまま。画像だけあとから被せる。
   hydrateAvatars(view);
@@ -114,6 +114,30 @@ function render() {
   if (share) share.value = location.origin + location.pathname;
 
   window.scrollTo(0, 0);
+}
+
+const WEEKDAYS = "日月火水木金土";
+
+/**
+ * ヘッダーの副題。
+ *
+ * 「4人を登録中」は数を数えているだけで役に立たなかった。
+ * どの画面にいても効く情報として、今日の日付と次のお祝いを出す。
+ */
+function topSubtitle() {
+  const t = today();
+  const date = `${t.m}月${t.d}日(${WEEKDAYS[new Date(t.y, t.m - 1, t.d).getDay()]})`;
+
+  const people = state.doc.people.filter((p) => !p.archived);
+  if (!people.length) return `${date} · まだ誰も登録されていません`;
+
+  const items = buildOccurrences(people, t, state.doc.settings);
+  if (!items.length) return `${date} · 記念日はまだありません`;
+
+  const next = items[0];
+  const n = next.occ.daysUntil;
+  const when = n === 0 ? "今日" : n === 1 ? "明日" : `あと${n}日`;
+  return `${date} · 次は ${next.person.name}（${when}）`;
 }
 
 /** ホーム画面のアイコンから起動しているか。使い方の書き分けに使う。 */
