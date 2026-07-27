@@ -32,6 +32,13 @@ LINK_ORIGINS = {
 }
 LINK_ORIGINS_FILE = "model.js"
 
+# X や Discord のカード（OGP）だけは絶対URLでないとクローラーが読めない。
+# これは通信ではなく「代表画像はここ」という表示用の記述で、行き先も自サイト自身。
+# それでも穴には違いないので、**自サイトのドメインを index.html でだけ**許す。
+# 外部スクリプト・外部スタイルは別テストで引き続き全面禁止のまま。
+SITE_ORIGIN = "https://hapikare.tereko-nasu.workers.dev"
+SITE_ORIGIN_FILE = "index.html"
+
 SENDERS = ["XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts"]
 
 
@@ -69,9 +76,56 @@ def test_no_external_urls_in_shipped_files():
         urls = set(re.findall(r"https?://[A-Za-z0-9][A-Za-z0-9.-]*[^\s\"'()]*", src)) - ALLOWED_URLS
         if path.name == LINK_ORIGINS_FILE:
             urls -= LINK_ORIGINS
+        if path.name == SITE_ORIGIN_FILE:
+            urls = {u for u in urls if not u.startswith(SITE_ORIGIN)}
         if urls:
             found[path.name] = sorted(urls)
     assert not found, f"外部URLが混入している: {found}"
+
+
+def test_site_origin_is_only_used_for_the_card():
+    """自サイトのURLを許した穴が、別の用途に広がっていないことを確かめる。
+
+    許可しているのは「カードの表示用の記述」だけ。src や href に回されたら、
+    そこから読み込みが起きるので止める。
+    """
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    for line in html.splitlines():
+        if SITE_ORIGIN not in line:
+            continue
+        assert re.search(r'<meta\s[^>]*(property="og:|name="twitter:)', line), (
+            f"自サイトURLが meta の og:/twitter: 以外で使われている: {line.strip()[:90]}"
+        )
+
+
+def test_the_card_image_exists_and_is_the_right_shape():
+    """カード画像が実在し、X が求める横縦比になっていること。
+
+    1.91:1 から外れると上下を切られ、題字が欠けたカードが出回る。
+    出したあとで気づいても、X 側にキャッシュが残って直しづらい。
+    """
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    m = re.search(r'property="og:image"\s+content="([^"]+)"', html)
+    assert m, "og:image が無い"
+
+    url = m.group(1)
+    assert url.startswith(f"{SITE_ORIGIN}/"), f"og:image が自サイトを指していない: {url}"
+
+    path = ROOT / url[len(SITE_ORIGIN) + 1:]
+    assert path.exists(), f"og:image のファイルが無い: {path}"
+
+    declared = {
+        key: int(re.search(rf'property="og:image:{key}"\s+content="(\d+)"', html).group(1))
+        for key in ("width", "height")
+    }
+
+    from PIL import Image
+    with Image.open(path) as im:
+        assert im.size == (declared["width"], declared["height"]), (
+            f"og:image の実寸 {im.size} と宣言 {tuple(declared.values())} が違う"
+        )
+        ratio = im.width / im.height
+    assert 1.85 <= ratio <= 1.95, f"カードの横縦比が 1.91:1 から外れている: {ratio:.2f}"
 
 
 def test_link_destinations_live_in_one_place_only():

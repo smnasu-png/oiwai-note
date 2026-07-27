@@ -7,6 +7,25 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>はぴはぴカレンダー</title>
 
+<!--
+  X や Discord に URL を貼ったときのカード。
+  og:image は絶対URLでないとクローラーが読めないので、ここだけドメインを直書きする。
+  これは通信ではなく「代表画像はここ」という表示用の記述で、行き先も自分のサイト。
+  ドメインを変えたらこの4行も一緒に直すこと（tests/test_no_network.py が見張っている）。
+-->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="はぴはぴカレンダー">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://hapikare.tereko-nasu.workers.dev/">
+<meta property="og:title" content="はぴはぴカレンダー">
+<meta property="og:description" content="誕生日やデビュー日を入れておくと、7日前に教えてくれます。無料・インストール不要。データはこの端末の中だけ。">
+<meta property="og:image" content="https://hapikare.tereko-nasu.workers.dev/icons/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="628">
+<meta property="og:image:alt" content="はぴはぴカレンダー。「おめでとう」を、ちゃんと言える。">
+<!-- 大きい画像のカードにする。summary だと小さな正方形になってしまう -->
+<meta name="twitter:card" content="summary_large_image">
+
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./font.css">
 <link rel="stylesheet" href="./app.css">
