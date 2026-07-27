@@ -163,6 +163,19 @@ body {
 .guide-row .i { margin-top: 2px; color: var(--accent); }
 .guide-row b { color: var(--ink); font-weight: 700; }
 
+/* ホーム画面への追加手順 */
+.howto { margin: 14px 0; }
+.howto-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.howto ol { margin: 0; padding-left: 1.3em; font-size: 13.5px; line-height: 1.75; color: var(--ink-2); }
+.howto li::marker { color: var(--ink-3); }
+.howto b { color: var(--ink); font-weight: 700; }
+
 /* カード */
 .card {
   background: var(--card);
@@ -184,7 +197,11 @@ body {
   align-items: center;
   flex-wrap: wrap;
 }
+/* 利用者が書いたメモ。改行をそのまま出す */
 .body { margin: 9px 0 0; white-space: pre-wrap; font-size: 14px; color: var(--ink-2); }
+/* こちらが用意した説明文。pre-wrap にするとテンプレートの字下げがそのまま出る */
+.prose { margin: 0 0 10px; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
+.prose b { color: var(--ink); font-weight: 700; }
 
 /* アイコン
  *

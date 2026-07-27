@@ -17,9 +17,61 @@ export function renderSettings(doc) {
   const count = doc.people.length;
 
   return `
+<div class="sect">アプリとして使う</div>
+<div class="card">
+  <div class="prose">
+    ホーム画面に追加すると、アイコンから全画面で開けます。圏外でも使えます。
+  </div>
+
+  <div class="howto">
+    <div class="howto-name">iPhone / iPad</div>
+    <ol>
+      <li><b>Safari</b>で開く（Chromeなど他のブラウザだとできません）</li>
+      <li>下の共有ボタン（□に↑）を押す</li>
+      <li>下にスクロールして<b>「ホーム画面に追加」</b></li>
+      <li>右上の「追加」</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <div class="howto-name">Android</div>
+    <ol>
+      <li><b>Chrome</b>で開く</li>
+      <li>右上のメニュー（︙）を押す</li>
+      <li><b>「アプリをインストール」</b>または「ホーム画面に追加」</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <div class="howto-name">パソコン</div>
+    <ol>
+      <li>Chrome か Edge で開く</li>
+      <li>アドレスバー右端の<b>インストールボタン</b>を押す</li>
+    </ol>
+  </div>
+
+  <div class="hint warn" style="margin-bottom:0">
+    <b>先に追加してから、登録を始めてください。</b><br>
+    iPhoneはブラウザで開いたときとホーム画面から開いたときで、データを別々の
+    場所にしまいます。先にブラウザで入れると、アイコンから開いたとき空に見えます
+    （消えたわけではなく、移し替えが要ります）。
+  </div>
+</div>
+
+<div class="sect">人に教える</div>
+<div class="card">
+  <div class="fldwrap" style="margin-top:0">
+    <input id="share-url" type="text" readonly value="">
+  </div>
+  <div class="row" style="margin-top:0">
+    <button class="primary" data-act="copy-url">URLをコピー</button>
+  </div>
+  <div class="meta" id="share-msg" style="margin-top:8px"></div>
+</div>
+
 <div class="sect">このアプリについて</div>
 <div class="card">
-  <div class="body" style="font-size:15px">
+  <div class="prose">
     入れたデータは<b>この端末の中だけ</b>に保存されます。どこにも送信されません。
     お友達やリスナーさんの誕生日は個人情報なので、そもそも預からない作りにしています。
   </div>
@@ -46,7 +98,7 @@ export function renderSettings(doc) {
 
 <div class="sect">データを取り込む</div>
 <div class="card">
-  <div class="body" style="font-size:15px">
+  <div class="prose">
     上の欄に、別の端末で書き出した文字を貼り付けてから押してください。
   </div>
   <div class="hint">
@@ -66,7 +118,7 @@ export function renderSettings(doc) {
 
 <div class="sect">アプリ</div>
 <div class="card">
-  <div class="body" style="font-size:15px">
+  <div class="prose">
     直したはずの画面が古いままのときは、これを押すと最新に入れ替わります。
     <b>データは消えません。</b>
   </div>

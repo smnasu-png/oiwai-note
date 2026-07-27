@@ -110,6 +110,9 @@ function render() {
   // 画面の組み立ては同期のまま。画像だけあとから被せる。
   hydrateAvatars(view);
 
+  const share = document.getElementById("share-url");
+  if (share) share.value = location.origin + location.pathname;
+
   window.scrollTo(0, 0);
 }
 
@@ -250,6 +253,24 @@ const ACTIONS = {
     state.doc.settings.guideDismissed = false;
     save();
     location.hash = "#/home";
+  },
+
+  "copy-url": async () => {
+    // 起動時の ?query や #hash を落として、人に渡せる形にする
+    const url = location.origin + location.pathname;
+    const box = document.getElementById("share-url");
+    const msg = document.getElementById("share-msg");
+    if (box) box.value = url;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (msg) msg.textContent = "コピーしました。";
+    } catch {
+      if (box) {
+        box.focus();
+        box.select();
+      }
+      if (msg) msg.textContent = "コピーできなかったので選択しました。長押しでコピーしてください。";
+    }
   },
 
   "toggle-tag": (el) => {
